@@ -2,17 +2,33 @@
 /// Filtros persistidos na URL, validação Zod, tabela no desktop, cards no mobile e Sheet de detalhe.
 import React, { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Calendar, Users } from 'lucide-react'
+import {
+  BarChart3,
+  Calendar,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Users,
+} from 'lucide-react'
 
 import { EmptyState, LoadErrorState } from '@/components/aprovacoes/UsersAdminShared'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuth } from '@/hooks/use-auth'
 import { useReport } from '@/hooks/useReport'
 import { formatDateBr, useReportFilters } from '@/hooks/useReportFilters'
 import { useTeams } from '@/hooks/useTeams'
 import { useToast } from '@/hooks/use-toast'
 import type { User } from '@/types'
+import { buildDetailedCsv, buildSummaryCsv, downloadCsv } from '@/utils/csvExport'
 import type { AgentReportRow } from '@/utils/reports'
 
 import { AgentDetailSheet } from '@/components/relatorios/AgentDetailSheet'
@@ -57,6 +73,9 @@ export const Relatorios: React.FC = () => {
   // Detalhe do agente selecionado
   const [selectedRow, setSelectedRow] = useState<AgentReportRow | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+
+  // Estado de exportação CSV
+  const [isExporting, setIsExporting] = useState(false)
 
   // Função central de execução de filtro
   const executeFilter = useCallback(
@@ -153,6 +172,65 @@ export const Relatorios: React.FC = () => {
     setSheetOpen(true)
   }
 
+  // Exportação de CSV (Resumo ou Detalhado)
+  const handleExportCsv = async (mode: 'resumo' | 'detalhado'): Promise<void> => {
+    const reportData = reportState.data
+    if (!reportData) return
+
+    if (reportData.rows.length === 0) {
+      toast({
+        title: 'Exportação',
+        description: 'Não há dados para exportar neste período.',
+      })
+      return
+    }
+
+    setIsExporting(true)
+
+    // Pequeno atraso em microtask/requestAnimationFrame para garantir que o spinner renderize antes da CPU trabalhar no CSV
+    await new Promise((resolve) => setTimeout(resolve, 30))
+
+    try {
+      const start = reportData.startDateKey
+      const end = reportData.endDateKey
+      let filename = ''
+      let csvContent = ''
+
+      if (mode === 'resumo') {
+        filename = `relatorio-ponto-resumo_${start}_a_${end}.csv`
+        csvContent = buildSummaryCsv(reportData, teamNameByAgentId)
+      } else {
+        filename = `relatorio-ponto-detalhado_${start}_a_${end}.csv`
+        csvContent = buildDetailedCsv(reportData, teamNameByAgentId)
+      }
+
+      downloadCsv(filename, csvContent)
+
+      toast({
+        title: 'Arquivo exportado',
+        description: `Arquivo exportado: ${filename}`,
+      })
+    } catch {
+      toast({
+        title: 'Erro na exportação',
+        description: 'Não foi possível exportar o arquivo. Tente novamente.',
+        variant: 'destructive',
+        action: (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleExportCsv(mode)}
+            className="text-xs h-8"
+          >
+            Tentar novamente
+          </Button>
+        ),
+      })
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   return (
     <div className="animate-page-enter">
       {/* PAGE HEADER: Poppins 600, 28px desktop / 22px mobile. Subtitle Inter 400, 14px, muted-foreground, 4px below title. 24px space below */}
@@ -181,6 +259,35 @@ export const Relatorios: React.FC = () => {
         isLoading={reportState.status === 'loading'}
         dateRangeError={dateRangeError}
       />
+
+      {/* Barra de ação de exportação quando não há relatório aplicado ou está carregando */}
+      {reportState.status !== 'success' &&
+        approvedTeams.length > 0 &&
+        availableAgents.length > 0 && (
+          <div className="mt-4 mb-2 flex items-center justify-end px-0.5">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <Button
+                      variant="outline"
+                      disabled
+                      className="h-11 min-h-[44px] px-3.5 sm:px-4 rounded-xl font-medium gap-2 shadow-sm opacity-60 cursor-not-allowed"
+                      aria-label="Exportar CSV"
+                    >
+                      <Download className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      <span className="hidden sm:inline">Exportar CSV</span>
+                      <span className="sm:hidden font-semibold text-xs">CSV</span>
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <p>Aplique um período para exportar</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        )}
 
       {/* Área de Resultados e Estados */}
       {teamsState === 'loading' ? (
@@ -235,18 +342,63 @@ export const Relatorios: React.FC = () => {
         /* Estado Success: Cabeçalho de Resumo + Tabela / Cards */
         <div className="animate-fade-in">
           {/* RESULT HEADER: Period text Poppins 600, 18px, next to it a pill with agent count (secondary bg, primary text, 12px, 600, radius full). 24px space above, 12px below. */}
-          <div className="mt-6 mb-3 flex flex-wrap items-center gap-2.5 px-0.5">
-            <h2 className="font-heading font-semibold text-[18px] text-foreground leading-tight flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
-              <span>
-                Período: {formatDateBr(reportState.data.startDateKey)} a{' '}
-                {formatDateBr(reportState.data.endDateKey)}
+          <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-3 px-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-heading font-semibold text-[18px] text-foreground leading-tight flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
+                <span>
+                  Período: {formatDateBr(reportState.data.startDateKey)} a{' '}
+                  {formatDateBr(reportState.data.endDateKey)}
+                </span>
+              </h2>
+              <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-semibold text-primary">
+                {reportState.data.rows.length}{' '}
+                {reportState.data.rows.length === 1 ? 'agente' : 'agentes'}
               </span>
-            </h2>
-            <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-semibold text-primary">
-              {reportState.data.rows.length}{' '}
-              {reportState.data.rows.length === 1 ? 'agente' : 'agentes'}
-            </span>
+            </div>
+
+            {/* Dropdown de Exportação de CSV */}
+            <div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    disabled={isExporting}
+                    className="h-11 min-h-[44px] px-3.5 sm:px-4 rounded-xl font-medium gap-2 focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
+                    aria-label="Exportar CSV"
+                  >
+                    {isExporting ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                    ) : (
+                      <Download className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">Exportar CSV</span>
+                    <span className="sm:hidden font-semibold text-xs">CSV</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 p-1.5 rounded-xl shadow-lg border-border"
+                >
+                  <DropdownMenuItem
+                    onClick={() => handleExportCsv('resumo')}
+                    disabled={isExporting}
+                    className="min-h-[40px] cursor-pointer rounded-lg px-3 py-2 text-sm font-medium gap-2.5"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 text-primary shrink-0" />
+                    <span>Resumo por agente</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleExportCsv('detalhado')}
+                    disabled={isExporting}
+                    className="min-h-[40px] cursor-pointer rounded-lg px-3 py-2 text-sm font-medium gap-2.5"
+                  >
+                    <FileText className="h-4 w-4 text-primary shrink-0" />
+                    <span>Detalhado por batida</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
           <ReportTableDesktop
