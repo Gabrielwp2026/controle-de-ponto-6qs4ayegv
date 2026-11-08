@@ -20,11 +20,14 @@ import {
 import {
   PunchNode,
   SummaryCard,
+  FeaturedLoggedCard,
   TypeSummaryCard,
   TimelineSkeleton,
   SummarySkeleton,
 } from '@/components/punches/PunchShared'
 import { PUNCH_TYPES, PUNCH_TYPE_LABELS } from '@/constants'
+import { PUNCH_TYPE_COLORS } from '@/components/punches/punchColors'
+import { cn } from '@/lib/utils'
 import { punchesErrorMessage, usePunches, type PunchesState } from '@/hooks/usePunches'
 import {
   calculateDaySummary,
@@ -50,14 +53,15 @@ function LiveClock(): React.JSX.Element {
     timeZone: 'America/Sao_Paulo',
   }).format(now)
   return (
-    <span
-      className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5"
+    <div
+      className="inline-flex items-center justify-center rounded-full bg-secondary px-5 py-2 shadow-sm transition-colors border border-border/40"
       role="timer"
       aria-label="Relógio atual no fuso de Brasília"
     >
-      <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{time}</span>
-    </span>
+      <span className="font-heading text-[28px] sm:text-[32px] font-semibold tabular-nums text-primary leading-none tracking-tight">
+        {time}
+      </span>
+    </div>
   )
 }
 
@@ -93,13 +97,15 @@ const RegisterPunchSection: React.FC<{
 }> = ({ state, selectedType, onSelectType, onSubmit, submitting }) => {
   const isLoading = state === 'loading' || state === 'idle'
   return (
-    <Card className="rounded-xl border border-border/70 bg-card">
-      <CardContent className="p-4 sm:p-6">
-        <h2 className="font-heading text-base font-semibold text-foreground">Registrar batida</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+    <Card className="rounded-[16px] border border-border bg-card p-6 shadow-sm transition-colors">
+      <CardContent className="p-0">
+        <h2 className="font-heading text-[18px] font-semibold text-foreground leading-snug">
+          Registrar batida
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
           O horário é registrado automaticamente pelo servidor.
         </p>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1.5 flex-1">
             <Label htmlFor="tipo-batida" className="text-xs font-semibold text-foreground/80">
               Tipo de batida
@@ -111,16 +117,26 @@ const RegisterPunchSection: React.FC<{
             >
               <SelectTrigger
                 id="tipo-batida"
-                className="h-11 min-h-[44px] w-full rounded-xl border-border bg-background text-sm focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-12 w-full rounded-[12px] border-border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring transition-colors"
               >
                 <SelectValue placeholder="Selecione o tipo" />
               </SelectTrigger>
               <SelectContent>
-                {PUNCH_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {PUNCH_TYPE_LABELS[type]}
-                  </SelectItem>
-                ))}
+                {PUNCH_TYPES.map((type) => {
+                  const colors = PUNCH_TYPE_COLORS[type]
+                  return (
+                    <SelectItem key={type} value={type}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: colors.solid }}
+                          aria-hidden="true"
+                        />
+                        <span>{PUNCH_TYPE_LABELS[type]}</span>
+                      </span>
+                    </SelectItem>
+                  )
+                })}
               </SelectContent>
             </Select>
           </div>
@@ -128,18 +144,21 @@ const RegisterPunchSection: React.FC<{
             type="button"
             onClick={onSubmit}
             disabled={isLoading || submitting || selectedType === null}
-            className="h-11 min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+            className="h-12 rounded-[12px] bg-primary text-primary-foreground font-semibold text-sm transition-all duration-150 hover:brightness-95 disabled:opacity-50 sm:w-[220px] shrink-0 inline-flex items-center justify-center gap-2 shadow-sm"
           >
             {submitting ? (
               <>
                 <span
-                  className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
                   aria-hidden="true"
                 />
                 Registrando...
               </>
             ) : (
-              'Registrar batida'
+              <>
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Registrar batida
+              </>
             )}
           </Button>
         </div>
@@ -155,69 +174,92 @@ const TimelineSection: React.FC<{
   onRetry: () => void
   timelineRef: React.RefObject<HTMLDivElement | null>
 }> = ({ state, error, punches, onRetry, timelineRef }) => {
-  if (state === 'loading' || state === 'idle') {
-    return (
-      <section aria-label="Linha do tempo do dia">
-        <h2 className="font-heading text-base font-semibold text-foreground mb-3">
-          Linha do tempo do dia
-        </h2>
-        <TimelineSkeleton />
-      </section>
-    )
-  }
-
-  if (state === 'error') {
-    return (
-      <section aria-label="Linha do tempo do dia">
-        <h2 className="font-heading text-base font-semibold text-foreground mb-3">
-          Linha do tempo do dia
-        </h2>
-        <div className="flex flex-col items-center justify-center text-center rounded-xl border border-border/70 bg-card py-10 px-6">
-          <p className="font-heading text-lg font-semibold text-foreground mb-1.5">
-            Algo deu errado
-          </p>
-          <p className="text-sm text-muted-foreground mb-5">{punchesErrorMessage(error)}</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onRetry}
-            className="h-11 min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Tentar novamente
-          </Button>
-        </div>
-      </section>
-    )
-  }
-
-  if (punches.length === 0) {
-    return (
-      <section aria-label="Linha do tempo do dia">
-        <h2 className="font-heading text-base font-semibold text-foreground mb-3">
-          Linha do tempo do dia
-        </h2>
-        <EmptyState
-          icon={<Clock className="h-12 w-12" aria-hidden="true" />}
-          title="Nenhuma batida hoje"
-          description="Selecione o tipo e registre sua primeira batida do dia."
-        />
-      </section>
-    )
-  }
-
   return (
-    <section aria-label="Linha do tempo do dia">
-      <h2 className="font-heading text-base font-semibold text-foreground mb-3">
-        Linha do tempo do dia
-      </h2>
-      <div ref={timelineRef} className="flex gap-6 overflow-x-auto pb-2 snap-x">
-        {punches.map((punch, index) => (
-          <div key={punch.id} className="animate-page-enter">
-            <PunchNode punch={punch} isLatest={index === punches.length - 1} />
+    <Card className="rounded-[16px] border border-border bg-card p-6 shadow-sm transition-colors">
+      <CardContent className="p-0">
+        <h2 className="font-heading text-[18px] font-semibold text-foreground leading-snug mb-4">
+          Linha do tempo
+        </h2>
+
+        {state === 'loading' || state === 'idle' ? (
+          <TimelineSkeleton />
+        ) : state === 'error' ? (
+          <div className="flex flex-col items-center justify-center text-center py-8 px-4">
+            <p className="font-heading text-base font-semibold text-foreground mb-1">
+              Algo deu errado
+            </p>
+            <p className="text-sm text-muted-foreground mb-4 max-w-md">
+              {punchesErrorMessage(error)}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onRetry}
+              className="h-10 rounded-[12px] font-semibold text-sm"
+            >
+              Tentar novamente
+            </Button>
           </div>
-        ))}
-      </div>
-    </section>
+        ) : punches.length === 0 ? (
+          <div className="flex flex-col items-center justify-center text-center py-10 px-4">
+            <div
+              className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-secondary text-primary mb-4"
+              aria-hidden="true"
+            >
+              <Clock className="h-12 w-12" />
+            </div>
+            <h3 className="font-heading text-[18px] font-semibold text-foreground">
+              Nenhuma batida hoje
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground max-w-sm">
+              Selecione o tipo e registre sua primeira batida do dia.
+            </p>
+          </div>
+        ) : (
+          <div className="relative">
+            {/* Gradientes de fade de 16px nas pontas no mobile / scroll */}
+            <div
+              className="pointer-events-none absolute left-0 top-0 bottom-0 w-4 z-10 bg-gradient-to-r from-card to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-4 z-10 bg-gradient-to-l from-card to-transparent"
+              aria-hidden="true"
+            />
+
+            {/* Trilho horizontal com nós */}
+            <div
+              ref={timelineRef}
+              className="relative flex items-center overflow-x-auto py-4 px-4 snap-x snap-mandatory no-scrollbar"
+            >
+              {/* Linha horizontal contínua de 2px no centro vertical dos nós */}
+              <div
+                className="absolute left-6 right-6 top-[62px] h-[2px] -translate-y-1/2 bg-border pointer-events-none"
+                aria-hidden="true"
+              />
+
+              {/* Nós com snap individual, mínimo 120px de espaço e fade-in + scale na batida nova */}
+              <div className="flex items-center gap-8 min-w-full">
+                {punches.map((punch, index) => {
+                  const isLatest = index === punches.length - 1
+                  return (
+                    <div
+                      key={punch.id}
+                      className={cn(
+                        'shrink-0 snap-center transition-all min-w-[120px]',
+                        isLatest ? 'animate-punch-enter' : 'animate-page-enter',
+                      )}
+                    >
+                      <PunchNode punch={punch} isLatest={isLatest} />
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -294,13 +336,19 @@ const MyPonto: React.FC = () => {
 
   return (
     <div className="animate-page-enter space-y-6">
-      <PageHeader
-        title="Meu Ponto"
-        subtitle={formatDateKeyLong(dateKey)}
-        action={<LiveClock />}
-        titleClassName="font-heading text-[22px] sm:text-[28px] font-semibold tracking-tight text-foreground leading-tight"
-        subtitleClassName="font-sans text-sm text-muted-foreground mt-1 leading-relaxed capitalize"
-      />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="font-heading text-[22px] sm:text-[28px] font-semibold text-foreground leading-tight">
+            Meu Ponto
+          </h1>
+          <p className="font-sans text-[14px] text-muted-foreground leading-relaxed capitalize">
+            {formatDateKeyLong(dateKey)}
+          </p>
+        </div>
+        <div className="self-start sm:self-auto">
+          <LiveClock />
+        </div>
+      </div>
 
       <RegisterPunchSection
         state={state}
@@ -318,41 +366,31 @@ const MyPonto: React.FC = () => {
         timelineRef={timelineRef}
       />
 
-      <section aria-label="Resumo do dia">
-        <h2 className="font-heading text-base font-semibold text-foreground mb-3">Resumo do dia</h2>
+      <section aria-label="Resumo do dia" className="space-y-3">
+        <h2 className="font-heading text-[18px] font-semibold text-foreground leading-snug">
+          Resumo do dia
+        </h2>
         {state === 'loading' || state === 'idle' ? (
           <SummarySkeleton />
         ) : (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <SummaryCard
-                label="Tempo logado"
-                value={formatDuration(liveSummary.totalLoggedSeconds)}
-                hint={
-                  liveSummary.loggedInProgress
-                    ? 'em andamento'
-                    : liveSummary.hasMissingReturn
-                      ? 'sem retorno'
-                      : undefined
-                }
-              />
-              <SummaryCard
-                label="Primeira entrada"
-                value={liveSummary.firstEntryAt ? formatTimeInTz(liveSummary.firstEntryAt) : '—'}
-              />
-              <SummaryCard
-                label="Última saída"
-                value={liveSummary.lastExitAt ? formatTimeInTz(liveSummary.lastExitAt) : '—'}
-              />
-              <SummaryCard label="Total de batidas" value={String(liveSummary.punchCount)} />
-            </div>
-            {durationEntries.length > 0 && (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {durationEntries.map(([type, seconds]) => (
-                  <TypeSummaryCard key={type} type={type} seconds={seconds} />
-                ))}
-              </div>
-            )}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-4">
+            <FeaturedLoggedCard
+              value={formatDuration(liveSummary.totalLoggedSeconds)}
+              inProgress={liveSummary.loggedInProgress}
+              hasMissingReturn={liveSummary.hasMissingReturn}
+            />
+            <SummaryCard
+              label="Primeira entrada"
+              value={liveSummary.firstEntryAt ? formatTimeInTz(liveSummary.firstEntryAt) : '—'}
+            />
+            <SummaryCard
+              label="Última saída"
+              value={liveSummary.lastExitAt ? formatTimeInTz(liveSummary.lastExitAt) : '—'}
+            />
+            <SummaryCard label="Total de batidas" value={String(liveSummary.punchCount)} />
+            {durationEntries.map(([type, seconds]) => (
+              <TypeSummaryCard key={type} type={type} seconds={seconds} />
+            ))}
           </div>
         )}
       </section>
