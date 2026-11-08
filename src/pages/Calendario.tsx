@@ -128,18 +128,31 @@ const Calendario: React.FC = () => {
   }
 
   return (
-    <div className="animate-page-enter space-y-6">
-      <PageHeader title="Calendário" subtitle="Consulte suas batidas e tempos por dia." />
-
-      {/* Layout responsivo:
-          Mobile: coluna única (calendário em cima, dia selecionado embaixo).
-          Desktop (lg): duas colunas (calendário à esquerda ~420px, dia selecionado à direita flex-1).
+    <div className="animate-page-enter">
+      {/* PAGE HEADER:
+          Title Calendário in Poppins 600, 28px desktop, 22px mobile.
+          Subtitle Inter 400, 14px, muted-foreground, 4px below title.
+          24px space between header and content.
       */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* SEÇÃO 1: Calendário */}
+      <div className="mb-6">
+        <h1 className="font-heading text-[22px] lg:text-[28px] font-semibold text-foreground tracking-tight leading-tight">
+          Calendário
+        </h1>
+        <p className="font-sans text-[14px] font-normal text-muted-foreground mt-1 leading-relaxed">
+          Consulte suas batidas e tempos por dia.
+        </p>
+      </div>
+
+      {/* LAYOUT:
+          Desktop: two columns, calendar on the left with fixed width of 380px,
+          selected day on the right taking the remaining width, 24px gap.
+          Mobile and tablet: single column, calendar on top, selected day below, 16px gap.
+      */}
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-start">
+        {/* SEÇÃO 1: Calendário (380px fixo no desktop, largura total no mobile/tablet) */}
         <section
           aria-label="Grade do mês"
-          className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-4"
+          className="w-full lg:w-[380px] lg:shrink-0 lg:sticky lg:top-4"
         >
           <CalendarSection
             currentMonthKey={currentMonthKey}
@@ -157,11 +170,11 @@ const Calendario: React.FC = () => {
           />
         </section>
 
-        {/* SEÇÃO 2: Dia selecionado */}
+        {/* SEÇÃO 2: Dia selecionado (ocupa o restante da largura) */}
         <section
           key={validSelectedDate}
           aria-label="Detalhes do dia selecionado"
-          className="lg:col-span-7 xl:col-span-8 animate-page-enter"
+          className="w-full min-w-0 flex-1"
         >
           <SelectedDaySection
             dateKey={validSelectedDate}

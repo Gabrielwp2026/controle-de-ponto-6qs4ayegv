@@ -98,7 +98,7 @@ export function buildMonthGrid(
 
   const grid: CalendarDay[] = []
 
-  // Preencher dias do mês anterior
+  // Preencher células vazias antes do primeiro dia do mês (vazias e não focáveis)
   for (let i = startDayOfWeek - 1; i >= 0; i -= 1) {
     const prevDayNum = daysInPrevMonth - i
     const prevMonth = month === 1 ? 12 : month - 1
@@ -108,10 +108,10 @@ export function buildMonthGrid(
       dateKey: dKey,
       dayNumber: prevDayNum,
       isCurrentMonth: false,
-      isToday: dKey === todayKey,
-      isFuture: dKey > todayKey,
-      hasPunches: punchesSet.has(dKey),
-      labelLong: formatDayAriaLabel(dKey),
+      isToday: false,
+      isFuture: false,
+      hasPunches: false,
+      labelLong: '',
     })
   }
 
@@ -129,7 +129,7 @@ export function buildMonthGrid(
     })
   }
 
-  // Preencher dias do próximo mês para fechar a última semana (múltiplo de 7)
+  // Preencher células vazias após o último dia do mês para fechar a última semana (múltiplo de 7)
   const remainder = grid.length % 7
   if (remainder !== 0) {
     const nextDaysNeeded = 7 - remainder
@@ -141,10 +141,10 @@ export function buildMonthGrid(
         dateKey: dKey,
         dayNumber: d,
         isCurrentMonth: false,
-        isToday: dKey === todayKey,
-        isFuture: dKey > todayKey,
-        hasPunches: punchesSet.has(dKey),
-        labelLong: formatDayAriaLabel(dKey),
+        isToday: false,
+        isFuture: false,
+        hasPunches: false,
+        labelLong: '',
       })
     }
   }

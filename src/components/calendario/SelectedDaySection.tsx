@@ -82,26 +82,25 @@ export const SelectedDaySection: React.FC<SelectedDaySectionProps> = ({
   >
 
   return (
-    <div className="space-y-6">
-      {/* Cabeçalho do dia selecionado */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h2 className="font-heading text-[18px] sm:text-[22px] font-semibold text-foreground capitalize leading-snug">
-            {formatDateKeyLong(dateKey)}
-          </h2>
-          {isToday && (
-            <Badge
-              variant="default"
-              className="bg-primary text-primary-foreground font-semibold text-xs px-2.5 py-0.5 rounded-full"
-            >
-              Hoje
-            </Badge>
-          )}
-        </div>
+    <div className="animate-fade-in-200">
+      {/* Heading row:
+          Date in Poppins 600, 20px, first letter capitalized (ex: Sábado, 7 de novembro de 2026),
+          followed by the badge Hoje as a pill with primary 15% background, primary text, 12px, 600 weight, 4px 10px padding.
+          16px space below the heading before the timeline card.
+      */}
+      <div className="flex items-center gap-2.5 mb-4">
+        <h2 className="font-heading text-[20px] font-semibold text-foreground capitalize leading-snug">
+          {formatDateKeyLong(dateKey)}
+        </h2>
+        {isToday && (
+          <span className="inline-flex items-center rounded-full bg-primary/15 text-primary text-[12px] font-semibold px-2.5 py-1 leading-none select-none">
+            Hoje
+          </span>
+        )}
       </div>
 
       {/* Linha do tempo das batidas do dia */}
-      <Card className="rounded-[16px] border border-border bg-card p-4 sm:p-6 shadow-sm transition-colors">
+      <Card className="rounded-[16px] border border-border bg-card p-5 shadow-sm transition-colors mb-6">
         <CardContent className="p-0">
           <h3 className="font-heading text-[16px] sm:text-[18px] font-semibold text-foreground leading-snug mb-4">
             Linha do tempo
@@ -182,23 +181,6 @@ export const SelectedDaySection: React.FC<SelectedDaySectionProps> = ({
         </CardContent>
       </Card>
 
-      {/* Alerta para dia passado sem saída */}
-      {isPastDayMissingExit && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-[12px] border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200"
-        >
-          <AlertCircle
-            className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5"
-            aria-hidden="true"
-          />
-          <div className="text-sm">
-            <span className="font-semibold block">Dia sem saída registrada</span>
-            <span>Procure sua liderança para ajustar.</span>
-          </div>
-        </div>
-      )}
-
       {/* Resumo do dia */}
       <section aria-label="Resumo do dia" className="space-y-3">
         <h3 className="font-heading text-[16px] sm:text-[18px] font-semibold text-foreground leading-snug">
@@ -208,25 +190,51 @@ export const SelectedDaySection: React.FC<SelectedDaySectionProps> = ({
         {state === 'loading' || state === 'idle' ? (
           <SummarySkeleton count={4 + durationEntries.length} />
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 md:grid-cols-4">
+          <div className="space-y-3">
+            {/* Linha superior: Card Tempo logado em destaque */}
             <FeaturedLoggedCard
               value={formatDuration(summary.totalLoggedSeconds)}
               inProgress={summary.loggedInProgress}
               hasMissingReturn={summary.hasMissingReturn}
             />
-            <SummaryCard
-              label="Primeira entrada"
-              value={summary.firstEntryAt ? formatTimeInTz(summary.firstEntryAt) : '—'}
-            />
-            <SummaryCard
-              label="Última saída"
-              value={summary.lastExitAt ? formatTimeInTz(summary.lastExitAt) : '—'}
-            />
-            <SummaryCard label="Total de batidas" value={String(summary.punchCount)} />
 
-            {durationEntries.map(([type, seconds]) => (
-              <TypeSummaryCard key={type} type={type} seconds={seconds} />
-            ))}
+            {/* Aviso: Dia sem saída registrada. Procure sua liderança para ajustar.
+                Rounded notice (radius 12px, 12px 16px padding) with warning amber 15% background,
+                amber text with contrast >= 4.5:1, 13px, small alert icon on the left,
+                placed right under the Tempo logado card.
+            */}
+            {isPastDayMissingExit && (
+              <div
+                role="alert"
+                className="flex items-center gap-2.5 rounded-[12px] bg-amber-500/15 px-4 py-3 text-[13px] text-amber-800 dark:text-amber-200 border border-amber-500/25"
+              >
+                <AlertCircle
+                  className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
+                  aria-hidden="true"
+                />
+                <span className="leading-snug">
+                  <strong className="font-semibold">Dia sem saída registrada.</strong> Procure sua
+                  liderança para ajustar.
+                </span>
+              </div>
+            )}
+
+            {/* Grid dos demais cards de resumo */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <SummaryCard
+                label="Primeira entrada"
+                value={summary.firstEntryAt ? formatTimeInTz(summary.firstEntryAt) : '—'}
+              />
+              <SummaryCard
+                label="Última saída"
+                value={summary.lastExitAt ? formatTimeInTz(summary.lastExitAt) : '—'}
+              />
+              <SummaryCard label="Total de batidas" value={String(summary.punchCount)} />
+
+              {durationEntries.map(([type, seconds]) => (
+                <TypeSummaryCard key={type} type={type} seconds={seconds} />
+              ))}
+            </div>
           </div>
         )}
       </section>

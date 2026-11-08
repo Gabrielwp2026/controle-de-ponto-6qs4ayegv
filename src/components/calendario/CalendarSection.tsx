@@ -98,60 +98,65 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
   }
 
   return (
-    <Card className="rounded-[16px] border border-border bg-card shadow-sm transition-colors overflow-hidden">
-      <CardContent className="p-4 sm:p-6">
-        {/* Cabeçalho do mês + controles de navegação */}
-        <div className="flex items-center justify-between gap-2 pb-4 border-b border-border/60">
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
-            <h2
-              className="font-heading text-[18px] sm:text-[20px] font-semibold text-foreground capitalize leading-snug"
-              aria-live="polite"
-            >
-              {formatMonthHeading(currentMonthKey)}
-            </h2>
-          </div>
+    <Card className="rounded-[16px] border border-border bg-card p-5 shadow-sm transition-colors">
+      <CardContent className="p-0">
+        {/* Top bar com título do mês/ano centralizado entre os botões de navegação */}
+        <div className="flex items-center justify-between gap-2">
+          {/* Botão Mês anterior: 40x40 visual, 44x44 touch, radius 12px, ghost, hover muted */}
+          <button
+            type="button"
+            onClick={onPrevMonth}
+            aria-label="Mês anterior"
+            className="flex items-center justify-center h-11 w-11 rounded-[12px] text-foreground transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <span className="flex items-center justify-center h-10 w-10 rounded-[12px] hover:bg-muted active:scale-95 transition-colors">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </button>
 
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onToday}
-              className="h-9 px-3 text-xs font-semibold rounded-[10px] min-h-[44px] sm:min-h-[36px]"
-              title="Voltar para hoje"
-            >
-              Hoje
-            </Button>
+          {/* Título do mês e ano em Poppins 600, 18px, primeira letra maiúscula */}
+          <h2
+            className="font-heading text-[18px] font-semibold text-foreground capitalize text-center select-none"
+            aria-live="polite"
+          >
+            {formatMonthHeading(currentMonthKey)}
+          </h2>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onPrevMonth}
-              aria-label="Mês anterior"
-              className="h-9 w-9 rounded-[10px] min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px]"
+          {/* Botão Próximo mês: disabled at 40% opacity */}
+          <button
+            type="button"
+            onClick={onNextMonth}
+            disabled={isNextDisabled}
+            aria-label="Próximo mês"
+            className="flex items-center justify-center h-11 w-11 rounded-[12px] text-foreground transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <span
+              className={cn(
+                'flex items-center justify-center h-10 w-10 rounded-[12px] transition-colors',
+                !isNextDisabled && 'hover:bg-muted active:scale-95',
+              )}
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </Button>
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </span>
+          </button>
+        </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={onNextMonth}
-              disabled={isNextDisabled}
-              aria-label="Próximo mês"
-              className="h-9 w-9 rounded-[10px] min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px]"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
+        {/* Botão Hoje sob a top bar: small outline pill (radius full, 32px high, primary text), alinhado à direita */}
+        <div className="flex justify-end mt-2 mb-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onToday}
+            className="h-8 px-3.5 rounded-full border-border text-primary hover:text-primary hover:bg-primary/10 text-xs font-medium transition-colors"
+          >
+            Hoje
+          </Button>
         </div>
 
         {/* Estado de erro na carga do mês */}
         {state === 'error' ? (
-          <div className="flex flex-col items-center justify-center text-center py-10 px-4">
+          <div className="flex flex-col items-center justify-center text-center py-8 px-2">
             <p className="font-heading text-base font-semibold text-foreground mb-1">
               Não foi possível carregar o mês
             </p>
@@ -162,61 +167,76 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
               type="button"
               variant="outline"
               onClick={onRetryMonth}
-              className="h-10 rounded-[12px] font-semibold text-sm inline-flex items-center gap-2"
+              className="h-9 rounded-[12px] font-semibold text-sm inline-flex items-center gap-2"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Tentar novamente
             </Button>
           </div>
         ) : state === 'loading' || state === 'idle' ? (
-          /* Estado LOADING com skeleton da grade do mês */
-          <div className="pt-4" aria-hidden="true">
-            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center">
+          /* Estado LOADING com skeleton: weekday labels visíveis e 35 células quadradas */
+          <div aria-hidden="true">
+            {/* Weekday header row: 12px uppercase labels, 0.04em letter spacing, muted-foreground, 8px bottom padding */}
+            <div className="grid grid-cols-7 gap-1 text-center pb-2">
               {WEEKDAY_HEADERS.map((w) => (
                 <span
                   key={w}
-                  className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground py-1"
+                  className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted-foreground select-none"
                 >
                   {w}
                 </span>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-1 sm:gap-2">
+            {/* 35 square skeleton cells with aspect ratio 1 and 12px radius */}
+            <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: 35 }).map((_, i) => (
-                <Skeleton key={i} className="h-11 sm:h-12 rounded-[12px] w-full" />
+                <Skeleton
+                  key={i}
+                  className="aspect-square min-w-[44px] min-h-[44px] w-full rounded-[12px]"
+                />
               ))}
             </div>
           </div>
         ) : (
           /* Grade do calendário */
-          <div className="pt-4">
-            {/* Cabeçalhos dos dias da semana */}
-            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center" role="row">
+          <div>
+            {/* Weekday header row: 12px uppercase labels, 0.04em letter spacing, muted-foreground, 8px bottom padding */}
+            <div className="grid grid-cols-7 gap-1 text-center pb-2" role="row">
               {WEEKDAY_HEADERS.map((w) => (
                 <div
                   key={w}
                   role="columnheader"
                   aria-label={w}
-                  className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground py-1 select-none"
+                  className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted-foreground select-none"
                 >
                   {w}
                 </div>
               ))}
             </div>
 
-            {/* Células da grade */}
+            {/* Day grid: 7 columns, 4px gap (gap-1) */}
             <div
               ref={gridContainerRef}
               role="grid"
               aria-label={`Calendário de ${formatMonthHeading(currentMonthKey)}`}
-              className="grid grid-cols-7 gap-1 sm:gap-2"
+              className="grid grid-cols-7 gap-1"
             >
               {gridDays.map((day, index) => {
-                const isSelected = day.dateKey === selectedDateKey
-                const isDisabled = !day.isCurrentMonth || day.isFuture
+                // Células vazias antes/depois do mês atual: em branco e não focáveis
+                if (!day.isCurrentMonth) {
+                  return (
+                    <div
+                      key={day.dateKey}
+                      role="gridcell"
+                      aria-hidden="true"
+                      className="aspect-square min-w-[44px] min-h-[44px] w-full pointer-events-none"
+                    />
+                  )
+                }
 
-                // Construção do aria-label acessível:
-                // "8 de novembro de 2026" + "com batidas" (se houver)
+                const isSelected = day.dateKey === selectedDateKey
+                const isDisabled = day.isFuture
+
                 const ariaLabel = `${day.labelLong}${day.hasPunches ? ' com batidas' : ''}${
                   day.isToday ? ', hoje' : ''
                 }${isSelected ? ', selecionado' : ''}`
@@ -233,49 +253,65 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
                       aria-pressed={isSelected}
                       tabIndex={isSelected ? 0 : -1}
                       className={cn(
-                        'relative flex flex-col items-center justify-center w-full min-h-[44px] sm:min-h-[48px] rounded-[12px] text-sm font-medium transition-all select-none',
+                        'relative aspect-square min-w-[44px] min-h-[44px] w-full rounded-[12px] text-[14px] font-sans tabular-nums transition-all duration-150 select-none flex items-center justify-center',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                        // Dias de outros meses
-                        !day.isCurrentMonth &&
-                          'text-muted-foreground/30 opacity-40 pointer-events-none',
-                        // Dias futuros do mês atual
-                        day.isCurrentMonth &&
-                          day.isFuture &&
-                          'text-muted-foreground/40 cursor-not-allowed opacity-50',
-                        // Dias selecionáveis não selecionados
-                        day.isCurrentMonth &&
-                          !day.isFuture &&
+                        // Disabled future day: muted-foreground at 40% opacity, no hover, cursor not allowed
+                        isDisabled &&
+                          'text-muted-foreground opacity-40 cursor-not-allowed pointer-events-none',
+                        // Non-selected, non-today active day
+                        !isDisabled &&
                           !isSelected &&
-                          'text-foreground hover:bg-accent/70 hover:text-accent-foreground cursor-pointer active:scale-95',
-                        // Hoje (borda/marcador distinto se não selecionado)
-                        day.isToday &&
+                          !day.isToday &&
+                          'font-medium text-foreground hover:bg-muted cursor-pointer',
+                        // Today: 1px border in primary color and primary text color, Inter 600
+                        !isDisabled &&
                           !isSelected &&
-                          'border-2 border-primary/60 font-bold text-primary',
-                        // Dia selecionado destacado
+                          day.isToday &&
+                          'border border-primary text-primary font-semibold hover:bg-primary/10 cursor-pointer',
+                        // Selected day: solid primary background, primary-foreground text, Inter 600, soft shadow
                         isSelected &&
-                          'bg-primary text-primary-foreground font-semibold shadow-sm hover:bg-primary/95',
+                          !day.isToday &&
+                          'bg-primary text-primary-foreground font-semibold shadow-sm hover:bg-primary/95 cursor-pointer',
+                        // Selected day that is also today: same as selected, keeping a 2px ring of primary at 30% opacity
+                        isSelected &&
+                          day.isToday &&
+                          'bg-primary text-primary-foreground font-semibold shadow-sm ring-2 ring-primary/30 hover:bg-primary/95 cursor-pointer',
                       )}
                     >
-                      <span className="tabular-nums leading-none text-[14px]">{day.dayNumber}</span>
+                      <span>{day.dayNumber}</span>
 
-                      {/* Pontinho marcador de batidas (somente para dias do mês atual) */}
-                      {day.isCurrentMonth && (
-                        <span className="h-1.5 flex items-center justify-center mt-0.5">
-                          {day.hasPunches && (
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                'h-1.5 w-1.5 rounded-full transition-colors',
-                                isSelected ? 'bg-primary-foreground' : 'bg-primary',
-                              )}
-                            />
+                      {/* Day with punches: 6px dot in primary color centered 6px from bottom; turns primary-foreground when selected */}
+                      {day.hasPunches && (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'absolute bottom-[6px] left-1/2 -translate-x-1/2 h-[6px] w-[6px] rounded-full transition-colors',
+                            isSelected ? 'bg-primary-foreground' : 'bg-primary',
                           )}
-                        </span>
+                        />
                       )}
                     </button>
                   </div>
                 )
               })}
+            </div>
+
+            {/* Small legend under the grid in 12px muted-foreground: primary dot followed by "Com batidas", bordered square followed by "Hoje" */}
+            <div className="flex items-center justify-center gap-5 mt-4 pt-3 border-t border-border/40 text-[12px] text-muted-foreground select-none">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-[6px] w-[6px] rounded-full bg-primary shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Com batidas</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-3 w-3 rounded-[3px] border border-primary shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Hoje</span>
+              </div>
             </div>
           </div>
         )}
