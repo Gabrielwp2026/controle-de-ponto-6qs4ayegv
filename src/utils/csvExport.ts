@@ -146,7 +146,7 @@ interface FlattenedPunchRow {
  * Constrói o CSV Detalhado por Batida.
  *
  * Colunas nesta ordem:
- * Data;Agente;E-mail;Equipe;Tipo;Hora;Editada;Motivo da edição;Tipo original;Horário original
+ * Data;Agente;E-mail;Equipe;Tipo;Hora;Editada;Motivo da edição;Tipo original;Horário original;Lançamento manual;Motivo do lançamento
  *
  * Ordenado por Agente ascendente, depois por data e hora ascendente.
  * Agentes sem batidas não entram neste arquivo.
@@ -166,6 +166,8 @@ export function buildDetailedCsv(
     'Motivo da edição',
     'Tipo original',
     'Horário original',
+    'Lançamento manual',
+    'Motivo do lançamento',
   ]
 
   const items: FlattenedPunchRow[] = []
@@ -213,6 +215,9 @@ export function buildDetailedCsv(
       }
     }
 
+    const isManual = Boolean(punch.isManual)
+    const manualReasonStr = isManual ? sanitizeCell(punch.manualReason ?? '') : ''
+
     return [
       dateFormatted,
       sanitizeCell(item.agentName),
@@ -224,6 +229,8 @@ export function buildDetailedCsv(
       editReasonStr,
       originalTypeStr,
       originalTimeStr,
+      isManual ? 'Sim' : 'Não',
+      manualReasonStr,
     ]
   })
 
