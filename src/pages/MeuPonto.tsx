@@ -25,7 +25,6 @@ import {
   SummarySkeleton,
 } from '@/components/punches/PunchShared'
 import { PUNCH_TYPES, PUNCH_TYPE_LABELS } from '@/constants'
-import { useAuth } from '@/hooks/use-auth'
 import { punchesErrorMessage, usePunches, type PunchesState } from '@/hooks/usePunches'
 import {
   calculateDaySummary,
@@ -223,7 +222,6 @@ const TimelineSection: React.FC<{
 }
 
 const MyPonto: React.FC = () => {
-  const { user } = useAuth()
   const [dateKey, setDateKey] = useState<string>(() => getTodayDateKey())
   const [selectedType, setSelectedType] = useState<PunchType | null>(null)
   const [submitting, setSubmitting] = useState(false)

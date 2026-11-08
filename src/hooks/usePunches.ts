@@ -1,4 +1,4 @@
-/// Hook da página Meu Ponto: batidas do dia + estado discriminado + registro.
+// Hook da página Meu Ponto: batidas do dia + estado discriminado + registro.
 /// Usa useRealtime na coleção punches (INSERT/UPDATE atualizam o estado local;
 /// cancela a inscrição no unmount; sem polling).
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -72,16 +72,14 @@ export function usePunches(dateKey: string): {
   }, [dateKey, reloadToken])
 
   // Tempo real: INSERT/UPDATE na coleção punches (sem polling).
-  type PunchRecord = Punch & RecordModel
-
-  useRealtime<PunchRecord>('punches', (data: RecordSubscription<PunchRecord>) => {
+  useRealtime('punches', (data: RecordSubscription<RecordModel>) => {
     const record = data.record
     if (!record || typeof record.id !== 'string') return
 
     if (data.action === 'update') {
       setPunches((prev) => {
         if (!prev.some((item) => item.id === record.id)) return prev
-        const updated = toPunchModel(record as unknown as RecordModel)
+        const updated = toPunchModel(record)
         return prev
           .map((item) => (item.id === record.id ? updated : item))
           .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
@@ -90,7 +88,7 @@ export function usePunches(dateKey: string): {
     }
 
     if (data.action === 'insert') {
-      const punch = toPunchModel(record as unknown as RecordModel)
+      const punch = toPunchModel(record)
       if (punch.dateKey !== dateKey) return
       setPunches((prev) => insertSorted(prev, punch))
       // Uma batida nova chega com sucesso: limpa erro de carga anterior.
