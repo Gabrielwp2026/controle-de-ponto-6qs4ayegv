@@ -3,6 +3,8 @@
 import React from 'react'
 import { AlertCircle, Calendar, ChevronDown, Clock, Edit3, X } from 'lucide-react'
 
+import { InitialsAvatar } from '@/components/aprovacoes/UsersAdminShared'
+import { PUNCH_TYPE_COLORS } from '@/components/punches/punchColors'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -69,25 +71,37 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl p-0 flex flex-col h-full bg-background border-l border-border"
+        className="w-full sm:max-w-[560px] md:max-w-[560px] p-0 flex flex-col h-full bg-background border-l border-border"
       >
-        <SheetHeader className="p-5 sm:p-6 border-b border-border text-left relative pr-12">
-          <SheetTitle className="font-heading text-xl font-semibold text-foreground truncate">
-            {row.agent.name}
-          </SheetTitle>
-          <SheetDescription className="font-sans text-sm text-muted-foreground flex flex-col sm:flex-row sm:items-center sm:gap-2 gap-1 pt-1">
-            <span className="truncate">{row.agent.email}</span>
-            <span className="hidden sm:inline" aria-hidden="true">
-              •
+        {/* Header: 48px avatar, name Poppins 600 20px, e-mail 14px muted-foreground, period in muted pill */}
+        <SheetHeader className="p-6 border-b border-border bg-card text-left relative pr-14">
+          <div className="flex items-center gap-3.5">
+            <InitialsAvatar
+              name={row.agent.name}
+              className="h-12 w-12 text-base shrink-0 rounded-full bg-secondary text-primary font-semibold"
+            />
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="font-heading text-[20px] font-semibold text-foreground truncate leading-tight">
+                {row.agent.name}
+              </SheetTitle>
+              <SheetDescription className="font-sans text-[14px] text-muted-foreground truncate leading-tight mt-1">
+                {row.agent.email}
+              </SheetDescription>
+            </div>
+          </div>
+
+          <div className="pt-2 flex items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-[12px] font-medium text-muted-foreground font-sans">
+              Período: {periodLabel}
             </span>
-            <span className="text-foreground/80 font-medium">{periodLabel}</span>
-          </SheetDescription>
+          </div>
+
           <SheetClose asChild>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute right-4 top-4 h-9 w-9 rounded-lg"
+              className="absolute right-4 top-5 h-9 w-9 rounded-[10px] text-muted-foreground hover:text-foreground"
               aria-label="Fechar detalhes"
             >
               <X className="h-5 w-5" />
@@ -95,54 +109,95 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
           </SheetClose>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
-          {/* Cards de Resumo */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* Summary cards grid 2 cols mobile / 3 desktop, 12px gap */}
           <div>
-            <h4 className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-              Totais do período
+            <h4 className="font-sans text-[12px] font-medium uppercase tracking-[0.04em] text-muted-foreground mb-3">
+              Resumo do período
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 flex flex-col justify-between">
-                <span className="text-xs font-medium text-primary flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" />
-                  Tempo logado
+              {/* Tempo logado card highlighted with primary→accent gradient (135deg), primary-foreground text, Poppins 700 28px */}
+              <div
+                className="col-span-2 sm:col-span-3 p-4 rounded-[12px] shadow-sm text-primary-foreground space-y-1"
+                style={{
+                  background:
+                    'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%)',
+                }}
+              >
+                <span className="text-[12px] uppercase tracking-[0.04em] text-primary-foreground/80 font-sans block">
+                  Tempo logado total
                 </span>
-                <span className="font-mono text-lg font-bold text-foreground mt-2">
+                <span className="font-heading font-bold text-[28px] text-primary-foreground block tabular-nums leading-tight">
                   {formatDuration(row.totals.totalLoggedSeconds)}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-3.5 flex flex-col justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Pausa Café</span>
-                <span className="font-mono text-base font-semibold text-foreground mt-2">
+              {/* Type cards get 4px left border in type color */}
+              <div
+                className="p-4 rounded-[12px] border border-border bg-card space-y-1 shadow-sm"
+                style={{
+                  borderLeftWidth: '4px',
+                  borderLeftColor: PUNCH_TYPE_COLORS.pausa_cafe.solid,
+                }}
+              >
+                <span className="text-[12px] uppercase tracking-[0.04em] text-muted-foreground font-sans block truncate">
+                  Pausa Café
+                </span>
+                <span className="font-heading font-semibold text-[22px] text-foreground block tabular-nums leading-tight">
                   {formatDuration(row.totals.pausa_cafe)}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-3.5 flex flex-col justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Ajuda Admin.</span>
-                <span className="font-mono text-base font-semibold text-foreground mt-2">
+              <div
+                className="p-4 rounded-[12px] border border-border bg-card space-y-1 shadow-sm"
+                style={{
+                  borderLeftWidth: '4px',
+                  borderLeftColor: PUNCH_TYPE_COLORS.ajuda_administrativa.solid,
+                }}
+              >
+                <span className="text-[12px] uppercase tracking-[0.04em] text-muted-foreground font-sans block truncate">
+                  Ajuda Admin.
+                </span>
+                <span className="font-heading font-semibold text-[22px] text-foreground block tabular-nums leading-tight">
                   {formatDuration(row.totals.ajuda_administrativa)}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-3.5 flex flex-col justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Pessoal</span>
-                <span className="font-mono text-base font-semibold text-foreground mt-2">
+              <div
+                className="p-4 rounded-[12px] border border-border bg-card space-y-1 shadow-sm"
+                style={{ borderLeftWidth: '4px', borderLeftColor: PUNCH_TYPE_COLORS.pessoal.solid }}
+              >
+                <span className="text-[12px] uppercase tracking-[0.04em] text-muted-foreground font-sans block truncate">
+                  Pessoal
+                </span>
+                <span className="font-heading font-semibold text-[22px] text-foreground block tabular-nums leading-tight">
                   {formatDuration(row.totals.pessoal)}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-3.5 flex flex-col justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Almoço</span>
-                <span className="font-mono text-base font-semibold text-foreground mt-2">
+              <div
+                className="p-4 rounded-[12px] border border-border bg-card space-y-1 shadow-sm"
+                style={{ borderLeftWidth: '4px', borderLeftColor: PUNCH_TYPE_COLORS.almoco.solid }}
+              >
+                <span className="text-[12px] uppercase tracking-[0.04em] text-muted-foreground font-sans block truncate">
+                  Almoço
+                </span>
+                <span className="font-heading font-semibold text-[22px] text-foreground block tabular-nums leading-tight">
                   {formatDuration(row.totals.almoco)}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-3.5 flex flex-col justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Pausa BH+</span>
-                <span className="font-mono text-base font-semibold text-foreground mt-2">
+              <div
+                className="p-4 rounded-[12px] border border-border bg-card space-y-1 shadow-sm"
+                style={{
+                  borderLeftWidth: '4px',
+                  borderLeftColor: PUNCH_TYPE_COLORS.pausa_bh_plus.solid,
+                }}
+              >
+                <span className="text-[12px] uppercase tracking-[0.04em] text-muted-foreground font-sans block truncate">
+                  Pausa BH+
+                </span>
+                <span className="font-heading font-semibold text-[22px] text-foreground block tabular-nums leading-tight">
                   {formatDuration(row.totals.pausa_bh_plus)}
                 </span>
               </div>
@@ -152,18 +207,20 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
           {/* Lista de Dias com batidas */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h4 className="font-heading text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Dias com registros ({sortedDays.length})
+              <h4 className="font-sans text-[12px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
+                Batidas por dia ({sortedDays.length})
               </h4>
-              <span className="text-xs text-muted-foreground">Mais recentes primeiro</span>
+              <span className="font-sans text-[12px] text-muted-foreground">
+                Mais recentes primeiro
+              </span>
             </div>
 
             {sortedDays.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground text-sm">
+              <div className="rounded-[12px] border border-dashed border-border p-8 text-center text-muted-foreground text-[14px]">
                 Nenhuma batida registrada neste período.
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="flex flex-col gap-2">
                 {sortedDays.map((day) => {
                   const isExpanded = Boolean(expandedDays[day.dateKey])
                   return (
@@ -180,12 +237,12 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
           </div>
         </div>
 
-        <div className="p-4 border-t border-border bg-card/50 flex justify-end">
+        <div className="p-4 border-t border-border bg-card flex justify-end">
           <SheetClose asChild>
             <Button
               type="button"
               variant="outline"
-              className="h-11 min-h-[44px] px-5 rounded-xl font-semibold"
+              className="h-12 px-6 rounded-[12px] font-semibold text-[14px]"
             >
               Fechar
             </Button>
@@ -208,93 +265,99 @@ const DayAccordionItem: React.FC<DayAccordionItemProps> = ({ day, isExpanded, on
   const capitalizedDate = dateFormatted.charAt(0).toUpperCase() + dateFormatted.slice(1)
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden transition-colors">
+    <div className="rounded-[12px] border border-border bg-card overflow-hidden transition-all">
+      {/* Collapsed row: 56px high, date Inter 600 14px, Tempo logado tabular right, chevron rotating 180° (150ms), warning "Sem saída" as small amber pill */}
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isExpanded}
-        className="w-full min-h-[48px] p-3.5 sm:p-4 flex items-center justify-between gap-3 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="w-full h-14 px-4 flex items-center justify-between gap-3 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="font-heading text-sm font-semibold text-foreground truncate">
+          <Calendar className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span className="font-sans text-[14px] font-semibold text-foreground truncate">
             {capitalizedDate}
           </span>
           {day.isMissingExit && (
-            <Badge
-              variant="outline"
-              className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-transparent text-xs font-semibold px-2 py-0.5 shrink-0"
-            >
+            <span className="inline-flex items-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[11px] font-semibold shrink-0">
               Sem saída
-            </Badge>
+            </span>
           )}
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="text-right">
-            <span className="block text-[11px] text-muted-foreground font-normal">Logado</span>
-            <span className="font-mono text-sm font-bold text-foreground">
-              {formatDuration(day.summary.totalLoggedSeconds)}
-            </span>
-          </div>
+          <span className="font-sans text-[14px] font-semibold tabular-nums text-foreground">
+            {formatDuration(day.summary.totalLoggedSeconds)}
+          </span>
           <ChevronDown
             className={cn(
-              'h-4 w-4 text-muted-foreground transition-transform duration-200',
+              'h-4 w-4 text-muted-foreground transition-transform duration-150 shrink-0',
               isExpanded && 'rotate-180',
             )}
+            aria-hidden="true"
           />
         </div>
       </button>
 
+      {/* Expanded content: muted 40% bg, 12px padding, 40px lines: time Inter 600 tabular, 10px dot in type color, type label, badge "Editada" as amber pill */}
       {isExpanded && (
-        <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4 pt-1 border-t border-border/60 bg-muted/20">
-          <div className="space-y-1.5 mt-2">
-            {day.punches.map((punch, index) => {
-              const timeStr = formatTimeInTz(punch.timestamp)
-              const typeLabel = PUNCH_TYPE_LABELS[punch.type] ?? punch.type
-              const isEdited = Boolean(punch.editedAt || punch.editReason)
+        <div className="p-3 border-t border-border bg-muted/40 flex flex-col gap-1.5 transition-all duration-200 ease-out">
+          {day.punches.map((punch, index) => {
+            const timeStr = formatTimeInTz(punch.timestamp)
+            const typeLabel = PUNCH_TYPE_LABELS[punch.type] ?? punch.type
+            const isEdited = Boolean(punch.editedAt || punch.editReason)
+            const typeDotColor =
+              PUNCH_TYPE_COLORS[punch.type as keyof typeof PUNCH_TYPE_COLORS]?.solid ??
+              'hsl(var(--primary))'
 
-              return (
-                <div
-                  key={punch.id || index}
-                  className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-background/80 border border-border/40 text-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono font-semibold text-foreground">{timeStr}</span>
-                    <span className="font-medium text-muted-foreground truncate">{typeLabel}</span>
-                  </div>
-
-                  {isEdited && (
-                    <TooltipProvider delayDuration={200}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Badge
-                            variant="secondary"
-                            className="text-[10px] font-semibold bg-muted text-muted-foreground hover:bg-muted/80 gap-1 cursor-help py-0.5 px-1.5"
-                          >
-                            <Edit3 className="h-2.5 w-2.5" />
-                            Editada
-                          </Badge>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs text-xs">
-                          {punch.editReason ? (
-                            <span>Motivo: {punch.editReason}</span>
-                          ) : (
-                            <span>Batida ajustada pela liderança</span>
-                          )}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
+            return (
+              <div
+                key={punch.id || index}
+                className="h-10 px-3 rounded-[8px] bg-background border border-border flex items-center justify-between gap-2.5"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="font-sans text-[13px] font-semibold tabular-nums text-foreground">
+                    {timeStr}
+                  </span>
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: typeDotColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-sans text-[13px] text-muted-foreground truncate">
+                    {typeLabel}
+                  </span>
                 </div>
-              )
-            })}
-          </div>
+
+                {isEdited && (
+                  <TooltipProvider delayDuration={200}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-semibold cursor-help shrink-0">
+                          <Edit3 className="h-2.5 w-2.5" />
+                          <span>Editada</span>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs text-xs">
+                        {punch.editReason ? (
+                          <span>Motivo: {punch.editReason}</span>
+                        ) : (
+                          <span>Batida ajustada pela liderança</span>
+                        )}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+              </div>
+            )
+          })}
 
           {day.isMissingExit && (
-            <p className="mt-2.5 text-[11px] text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+            <p className="pt-1 text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              A última batida deste dia não foi uma saída. O tempo final não foi estimado.
+              <span>
+                A última batida deste dia não foi uma saída. O tempo final não foi estimado.
+              </span>
             </p>
           )}
         </div>

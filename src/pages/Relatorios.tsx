@@ -154,8 +154,15 @@ export const Relatorios: React.FC = () => {
   }
 
   return (
-    <div className="animate-page-enter space-y-6">
-      <PageHeader title="Relatórios" subtitle="Consulte os tempos da sua equipe por período." />
+    <div className="animate-page-enter">
+      {/* PAGE HEADER: Poppins 600, 28px desktop / 22px mobile. Subtitle Inter 400, 14px, muted-foreground, 4px below title. 24px space below */}
+      <PageHeader
+        title="Relatórios"
+        subtitle="Consulte os tempos da sua equipe por período."
+        titleClassName="font-heading font-semibold text-[22px] sm:text-[28px] text-foreground tracking-tight leading-tight"
+        subtitleClassName="font-sans font-normal text-[14px] text-muted-foreground mt-1 leading-normal"
+        className="mb-6"
+      />
 
       {/* Card de Filtros */}
       <ReportFiltersCard
@@ -226,25 +233,20 @@ export const Relatorios: React.FC = () => {
         </div>
       ) : reportState.status === 'success' && reportState.data ? (
         /* Estado Success: Cabeçalho de Resumo + Tabela / Cards */
-        <div className="space-y-4 animate-fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-2 text-sm text-foreground font-medium">
-              <BarChart3 className="h-4 w-4 text-primary" />
+        <div className="animate-fade-in">
+          {/* RESULT HEADER: Period text Poppins 600, 18px, next to it a pill with agent count (secondary bg, primary text, 12px, 600, radius full). 24px space above, 12px below. */}
+          <div className="mt-6 mb-3 flex flex-wrap items-center gap-2.5 px-0.5">
+            <h2 className="font-heading font-semibold text-[18px] text-foreground leading-tight flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
               <span>
-                Período:{' '}
-                <strong className="font-semibold text-foreground">
-                  {formatDateBr(reportState.data.startDateKey)} a{' '}
-                  {formatDateBr(reportState.data.endDateKey)}
-                </strong>
+                Período: {formatDateBr(reportState.data.startDateKey)} a{' '}
+                {formatDateBr(reportState.data.endDateKey)}
               </span>
-            </div>
-            <div className="text-xs text-muted-foreground">
-              Mostrando{' '}
-              <strong className="font-semibold text-foreground">
-                {reportState.data.rows.length}
-              </strong>{' '}
+            </h2>
+            <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-semibold text-primary">
+              {reportState.data.rows.length}{' '}
               {reportState.data.rows.length === 1 ? 'agente' : 'agentes'}
-            </div>
+            </span>
           </div>
 
           <ReportTableDesktop

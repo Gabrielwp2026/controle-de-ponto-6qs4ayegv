@@ -55,62 +55,59 @@ export const ReportFiltersCard: React.FC<ReportFiltersProps> = ({
   const isFilterDisabled = isLoading || Boolean(dateRangeError) || !startDate || !endDate
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div className="rounded-[16px] border border-border bg-card p-6 shadow-sm">
+      {/* Field grid: 4 columns desktop, 2 tablet, 1 mobile, 16px gap */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Data Inicial */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col">
           <label
             htmlFor={startId}
-            className="block text-xs font-semibold text-foreground uppercase tracking-wide font-heading"
+            className="block text-[13px] font-medium text-foreground mb-[6px] font-sans"
           >
             Data inicial
           </label>
-          <div className="relative">
-            <input
-              id={startId}
-              type="date"
-              value={startDate}
-              onChange={(e) => onStartDateChange(e.target.value)}
-              className="w-full h-11 min-h-[44px] rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+          <input
+            id={startId}
+            type="date"
+            value={startDate}
+            onChange={(e) => onStartDateChange(e.target.value)}
+            className="w-full h-12 rounded-[12px] border border-border bg-background px-3 py-2 text-[14px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-shadow"
+          />
         </div>
 
         {/* Data Final */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col">
           <label
             htmlFor={endId}
-            className="block text-xs font-semibold text-foreground uppercase tracking-wide font-heading"
+            className="block text-[13px] font-medium text-foreground mb-[6px] font-sans"
           >
             Data final
           </label>
-          <div className="relative">
-            <input
-              id={endId}
-              type="date"
-              value={endDate}
-              onChange={(e) => onEndDateChange(e.target.value)}
-              className="w-full h-11 min-h-[44px] rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
+          <input
+            id={endId}
+            type="date"
+            value={endDate}
+            onChange={(e) => onEndDateChange(e.target.value)}
+            className="w-full h-12 rounded-[12px] border border-border bg-background px-3 py-2 text-[14px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-shadow"
+          />
         </div>
 
         {/* Equipe */}
-        <div className="space-y-1.5">
+        <div className="flex flex-col">
           <label
             htmlFor={teamId}
-            className="block text-xs font-semibold text-foreground uppercase tracking-wide font-heading"
+            className="block text-[13px] font-medium text-foreground mb-[6px] font-sans"
           >
             Equipe
           </label>
           <Select value={selectedTeamId} onValueChange={onTeamChange}>
             <SelectTrigger
               id={teamId}
-              className="h-11 min-h-[44px] rounded-xl bg-background border-border text-sm"
+              className="h-12 rounded-[12px] bg-background border-border text-[14px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <SelectValue placeholder="Selecione a equipe" />
             </SelectTrigger>
-            <SelectContent className="rounded-xl">
+            <SelectContent className="rounded-[12px]">
               <SelectItem value="todas">Todas as equipes</SelectItem>
               {approvedTeams.map((team) => (
                 <SelectItem key={team.id} value={team.id}>
@@ -122,8 +119,8 @@ export const ReportFiltersCard: React.FC<ReportFiltersProps> = ({
         </div>
 
         {/* Agentes */}
-        <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-foreground uppercase tracking-wide font-heading">
+        <div className="flex flex-col">
+          <label className="block text-[13px] font-medium text-foreground mb-[6px] font-sans">
             Agentes
           </label>
           <AgentMultiSelect
@@ -135,29 +132,29 @@ export const ReportFiltersCard: React.FC<ReportFiltersProps> = ({
         </div>
       </div>
 
-      {/* Erro inline de data */}
+      {/* Inline errors: 13px destructive with small alert icon */}
       {dateRangeError && (
-        <div className="text-xs text-destructive font-medium flex items-center gap-1.5 bg-destructive/10 p-2.5 rounded-lg border border-destructive/20">
-          <Calendar className="h-4 w-4 shrink-0" />
+        <div className="mt-3 text-[13px] text-destructive font-medium flex items-center gap-1.5 bg-destructive/10 px-3 py-2 rounded-[10px] border border-destructive/20">
+          <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{dateRangeError}</span>
         </div>
       )}
 
-      {/* Ações e aviso */}
-      <div className="pt-2 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
+      {/* Footer row: 1px border-top, 16px padding-top, helper 13px muted left, buttons right (stacked full width mobile), both 48px, radius 12px, hover darkens 6%, disabled 50% opacity, transition 150ms */}
+      <div className="mt-4 pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-[13px] text-muted-foreground font-sans">
           Somente equipes aprovadas em Minha Equipe aparecem aqui.
         </p>
 
-        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={onClear}
             disabled={isLoading}
-            className="h-11 min-h-[44px] px-4 rounded-xl text-sm font-semibold flex items-center gap-2"
+            className="w-full sm:w-auto h-12 px-4 rounded-[12px] text-[14px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/80 disabled:opacity-50 transition-all duration-150 flex items-center justify-center gap-2"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4 shrink-0" />
             <span>Limpar filtros</span>
           </Button>
 
@@ -165,7 +162,7 @@ export const ReportFiltersCard: React.FC<ReportFiltersProps> = ({
             type="button"
             onClick={onFilter}
             disabled={isFilterDisabled}
-            className="h-11 min-h-[44px] px-6 rounded-xl text-sm font-semibold flex items-center gap-2"
+            className="w-full sm:w-auto h-12 px-6 rounded-[12px] text-[14px] font-semibold bg-primary text-primary-foreground hover:brightness-95 disabled:opacity-50 transition-all duration-150 flex items-center justify-center gap-2"
           >
             {isLoading ? (
               <>
@@ -174,7 +171,7 @@ export const ReportFiltersCard: React.FC<ReportFiltersProps> = ({
               </>
             ) : (
               <>
-                <Filter className="h-4 w-4" />
+                <Filter className="h-4 w-4 shrink-0" />
                 <span>Filtrar</span>
               </>
             )}

@@ -61,13 +61,12 @@ export const AgentMultiSelect: React.FC<AgentMultiSelectProps> = ({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="outline"
           role="combobox"
           aria-expanded={open}
           disabled={disabled || agents.length === 0}
-          className="w-full justify-between h-11 min-h-[44px] rounded-xl px-3 font-normal text-sm bg-background border-border"
+          className="w-full h-12 flex items-center justify-between rounded-[12px] border border-border bg-background px-3 py-2 text-[14px] font-normal text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-shadow"
         >
           <span className="flex items-center gap-2 truncate">
             <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -75,18 +74,15 @@ export const AgentMultiSelect: React.FC<AgentMultiSelectProps> = ({
           </span>
           <div className="flex items-center gap-1.5 shrink-0 ml-2">
             {selectedIds.length > 0 && (
-              <Badge
-                variant="secondary"
-                className="text-[11px] font-semibold px-1.5 py-0 h-5 bg-primary/10 text-primary"
-              >
+              <span className="inline-flex items-center justify-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 {selectedIds.length}
-              </Badge>
+              </span>
             )}
-            <ChevronsUpDown className="h-4 w-4 opacity-50" />
+            <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
           </div>
-        </Button>
+        </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[320px] sm:w-[360px] p-0 rounded-xl" align="start">
+      <PopoverContent className="w-[320px] sm:w-[360px] p-0 rounded-[12px]" align="start">
         <div className="p-2.5 border-b border-border flex items-center gap-2">
           <Search className="h-4 w-4 text-muted-foreground shrink-0 ml-1" />
           <input
@@ -168,7 +164,7 @@ export const AgentMultiSelect: React.FC<AgentMultiSelectProps> = ({
             type="button"
             size="sm"
             onClick={() => setOpen(false)}
-            className="h-8 px-3 text-xs rounded-lg font-semibold"
+            className="h-9 px-4 text-xs rounded-[10px] font-semibold"
           >
             Pronto
           </Button>
