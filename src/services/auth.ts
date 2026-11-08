@@ -9,6 +9,8 @@ const NETWORK_MESSAGE = 'Não foi possível conectar. Tente novamente.'
 const INVALID_CREDENTIALS_MESSAGE = 'E-mail ou senha incorretos.'
 const REGISTER_FALLBACK_MESSAGE = 'Não foi possível enviar o cadastro. Tente novamente.'
 const LOGIN_FALLBACK_MESSAGE = 'Não foi possível entrar. Tente novamente.'
+const CURRENT_PASSWORD_MESSAGE = 'Senha atual incorreta.'
+const CHANGE_FALLBACK_MESSAGE = 'Não foi possível trocar a senha. Tente novamente.'
 
 /** Mensagens genéricas do PocketBase que não devem ser exibidas ao usuário. */
 const GENERIC_BACKEND_MESSAGES = ['Failed to authenticate.', 'Failed to create record.']
@@ -49,6 +51,7 @@ function toUser(record: RecordModel): User {
     email: readString(record, 'email'),
     role: readString(record, 'role') === 'lideranca' ? 'lideranca' : 'usuario',
     status: toStatus(readString(record, 'status')),
+    mustChangePassword: record.mustChangePassword === true,
   }
 }
 
@@ -171,4 +174,32 @@ export async function registerAccess(input: RegisterAccessInput): Promise<void> 
 /** Encerra a sessão local do SDK. */
 export function endSession(): void {
   pb.authStore.clear()
+}
+
+export interface ChangeOwnPasswordInput {
+  userId: string
+  currentPassword: string
+  newPassword: string
+}
+
+/**
+ * Troca a própria senha em uma única chamada: nova senha, senha atual e a
+ * marca de senha temporária desativada. A troca invalida a sessão atual.
+ * Lança AuthError com mensagem pronta para exibir.
+ */
+export async function changeOwnPassword(input: ChangeOwnPasswordInput): Promise<void> {
+  try {
+    await pb.collection(AUTH_COLLECTION).update(input.userId, {
+      password: input.newPassword,
+      oldPassword: input.currentPassword,
+      mustChangePassword: false,
+    })
+  } catch (error: unknown) {
+    if (isNetworkError(error)) throw new AuthError('network', NETWORK_MESSAGE)
+    // Credencial antiga inválida: PocketBase responde 400 na validação do oldPassword.
+    if (error instanceof ClientResponseError && error.status === 400) {
+      throw new AuthError('invalid_credentials', CURRENT_PASSWORD_MESSAGE)
+    }
+    throw new AuthError('backend', CHANGE_FALLBACK_MESSAGE)
+  }
 }

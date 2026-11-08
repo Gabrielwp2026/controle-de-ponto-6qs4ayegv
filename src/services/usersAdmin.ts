@@ -1,6 +1,6 @@
 import { ClientResponseError, type RecordModel } from 'pocketbase'
 import pb from '@/lib/pocketbase/client'
-import type { Role, User, UserStatus } from '@/types'
+import type { ResetPasswordResponse, Role, User, UserStatus } from '@/types'
 
 /** Coleção de autenticação do Skip Cloud usada para gestão de acessos. */
 const USERS_COLLECTION = 'users'
@@ -50,6 +50,7 @@ export function toUserModel(record: RecordModel): User {
     email: readString(record, 'email'),
     role: toRole(readString(record, 'role')),
     status: toStatus(readString(record, 'status')),
+    mustChangePassword: record.mustChangePassword === true,
   }
 }
 
@@ -146,6 +147,38 @@ export async function deleteUser(userId: string): Promise<void> {
   try {
     await pb.collection(USERS_COLLECTION).delete(userId)
   } catch (error: unknown) {
+    throw mapUsersAdminError(error, ACTION_FALLBACK_MESSAGE)
+  }
+}
+
+/** Mensagem do backend quando a própria resposta traz um texto utilizável. */
+function backendMessage(error: unknown): string | null {
+  if (error instanceof ClientResponseError) {
+    const raw: unknown = error.response?.message
+    if (typeof raw === 'string' && raw.trim() !== '') return raw.trim()
+  }
+  return null
+}
+
+/**
+ * Gera uma senha temporária para o usuário (endpoint custom da liderança).
+ * Lança UsersAdminError com a mensagem exata do backend quando existir
+ * (ex.: "Aprove o acesso antes de redefinir a senha.").
+ */
+export async function resetUserPassword(userId: string): Promise<ResetPasswordResponse> {
+  try {
+    const response = await pb.send<ResetPasswordResponse>('/backend/v1/users/reset-password', {
+      method: 'POST',
+      body: { userId },
+    })
+    return {
+      userId: typeof response.userId === 'string' ? response.userId : userId,
+      temporaryPassword:
+        typeof response.temporaryPassword === 'string' ? response.temporaryPassword : '',
+    }
+  } catch (error: unknown) {
+    const message = backendMessage(error)
+    if (message) throw new UsersAdminError('backend', message)
     throw mapUsersAdminError(error, ACTION_FALLBACK_MESSAGE)
   }
 }

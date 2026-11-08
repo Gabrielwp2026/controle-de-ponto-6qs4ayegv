@@ -11,9 +11,11 @@ import { BareLayout } from '@/components/layout/BareLayout'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
 import {
   AuthGate,
+  ForcePasswordChange,
   GuestOnly,
   HomeRedirect,
   RequireAuth,
+  RequirePasswordChange,
   RequireRole,
 } from '@/components/auth/RouteGuards'
 
@@ -25,6 +27,7 @@ const Aprovacoes = lazy(() => import('./pages/Aprovacoes'))
 const MinhaEquipe = lazy(() => import('./pages/MinhaEquipe'))
 const Login = lazy(() => import('./pages/Login'))
 const Cadastro = lazy(() => import('./pages/Cadastro'))
+const TrocarSenha = lazy(() => import('./pages/TrocarSenha'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 const App: React.FC = () => {
@@ -51,27 +54,37 @@ const App: React.FC = () => {
                       </Route>
                     </Route>
 
-                    {/* Demais rotas exigem sessão */}
-                    <Route element={<RequireAuth />}>
-                      {/* Rotas com AppLayout (Header + Sidebar desktop + Sheet mobile) */}
-                      <Route element={<AppLayout />}>
-                        {/* Rotas do papel Usuário */}
-                        <Route element={<RequireRole roles={['usuario']} />}>
-                          <Route path="/meu-ponto" element={<MeuPonto />} />
-                          <Route path="/calendario" element={<Calendario />} />
-                        </Route>
-
-                        {/* Rotas do papel Liderança */}
-                        <Route element={<RequireRole roles={['lideranca']} />}>
-                          <Route path="/relatorios" element={<Relatorios />} />
-                          <Route path="/aprovacoes" element={<Aprovacoes />} />
-                          <Route path="/minha-equipe" element={<MinhaEquipe />} />
-                        </Route>
-                      </Route>
-
-                      {/* Rota não encontrada (sem header, sem sidebar) */}
+                    {/* Troca obrigatória de senha: com mustChangePassword, qualquer rota leva aqui */}
+                    <Route element={<RequirePasswordChange />}>
                       <Route element={<BareLayout />}>
-                        <Route path="*" element={<NotFound />} />
+                        <Route path="/trocar-senha" element={<TrocarSenha />} />
+                      </Route>
+                    </Route>
+
+                    {/* Força o redirect para /trocar-senha em todas as demais rotas */}
+                    <Route element={<ForcePasswordChange />}>
+                      {/* Demais rotas exigem sessão */}
+                      <Route element={<RequireAuth />}>
+                        {/* Rotas com AppLayout (Header + Sidebar desktop + Sheet mobile) */}
+                        <Route element={<AppLayout />}>
+                          {/* Rotas do papel Usuário */}
+                          <Route element={<RequireRole roles={['usuario']} />}>
+                            <Route path="/meu-ponto" element={<MeuPonto />} />
+                            <Route path="/calendario" element={<Calendario />} />
+                          </Route>
+
+                          {/* Rotas do papel Liderança */}
+                          <Route element={<RequireRole roles={['lideranca']} />}>
+                            <Route path="/relatorios" element={<Relatorios />} />
+                            <Route path="/aprovacoes" element={<Aprovacoes />} />
+                            <Route path="/minha-equipe" element={<MinhaEquipe />} />
+                          </Route>
+                        </Route>
+
+                        {/* Rota não encontrada (sem header, sem sidebar) */}
+                        <Route element={<BareLayout />}>
+                          <Route path="*" element={<NotFound />} />
+                        </Route>
                       </Route>
                     </Route>
                   </Route>

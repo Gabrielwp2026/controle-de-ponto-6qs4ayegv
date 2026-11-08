@@ -4,18 +4,19 @@ import { useRealtime } from '@/hooks/use-realtime'
 import {
   deleteUser,
   listAllUsers,
+  resetUserPassword,
   updateUser,
   UsersAdminError,
   type AdminUser,
 } from '@/services/usersAdmin'
-import type { Role, User } from '@/types'
+import type { ResetPasswordResponse, Role, User } from '@/types'
 
 /** Estado de carga da listagem: idle | loading | success | error. */
 export type UsersAdminState = 'idle' | 'loading' | 'success' | 'error'
 
 /** Ação em andamento identificada pelo usuário alvo + tipo (para spinner no botão). */
 export type PendingAction = {
-  type: 'approve' | 'deactivate' | 'reactivate' | 'delete'
+  type: 'approve' | 'deactivate' | 'reactivate' | 'delete' | 'reset-password'
   userId: string
 } | null
 
@@ -48,6 +49,7 @@ export function useUsersAdmin(): {
   deactivateUser: (userId: string) => Promise<void>
   reactivateUser: (userId: string) => Promise<void>
   deleteUser: (userId: string) => Promise<void>
+  resetUserPasswordAction: (userId: string) => Promise<ResetPasswordResponse>
 } {
   const [state, setState] = useState<UsersAdminState>('idle')
   const [requests, setRequests] = useState<AdminUser[]>([])
@@ -215,6 +217,15 @@ export function useUsersAdmin(): {
     [runAction],
   )
 
+  const resetPassword = useCallback(async (userId: string): Promise<ResetPasswordResponse> => {
+    setPendingAction({ type: 'reset-password', userId })
+    try {
+      return await resetUserPassword(userId)
+    } finally {
+      setPendingAction(null)
+    }
+  }, [])
+
   return {
     state,
     requests,
@@ -227,6 +238,7 @@ export function useUsersAdmin(): {
     deactivateUser,
     reactivateUser,
     deleteUser: removeUser,
+    resetUserPasswordAction: resetPassword,
   }
 }
 

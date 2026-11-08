@@ -42,6 +42,31 @@ export const GuestOnly: React.FC = () => {
   return <Outlet />
 }
 
+/**
+ * Força a troca da senha temporária: com mustChangePassword ativo, qualquer
+ * rota leva a /trocar-senha (inclusive login e cadastro já autenticados).
+ */
+export const ForcePasswordChange: React.FC = () => {
+  const { status, user } = useAuth()
+  if (status === 'authenticated' && user?.mustChangePassword) {
+    return <Navigate to="/trocar-senha" replace />
+  }
+  return <Outlet />
+}
+
+/**
+ * /trocar-senha: só para autenticados com senha temporária pendente.
+ * Sem sessão vai ao login; com a senha já trocada, para a home do papel.
+ */
+export const RequirePasswordChange: React.FC = () => {
+  const { status, user } = useAuth()
+  if (status !== 'authenticated' || !user) return <Navigate to="/login" replace />
+  if (!user.mustChangePassword) {
+    return <Navigate to={getDefaultRouteForRole(user.role)} replace />
+  }
+  return <Outlet />
+}
+
 /** Raiz: redireciona para a home do papel, ou para o login. */
 export const HomeRedirect: React.FC = () => {
   const { user } = useAuth()

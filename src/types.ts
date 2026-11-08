@@ -23,6 +23,14 @@ export interface User {
   email: string
   role: Role
   status: UserStatus
+  /** Verdadeiro quando a pessoa entrou com senha temporária e precisa trocá-la. */
+  mustChangePassword?: boolean
+}
+
+/** Resposta do endpoint de redefinição de senha (gerada pela liderança). */
+export interface ResetPasswordResponse {
+  userId: string
+  temporaryPassword: string
 }
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated'

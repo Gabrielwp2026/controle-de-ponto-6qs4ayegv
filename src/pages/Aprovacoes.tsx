@@ -21,6 +21,7 @@ export const Aprovacoes: React.FC = () => {
     deactivateUser,
     reactivateUser,
     deleteUser,
+    resetUserPasswordAction,
   } = useUsersAdmin()
 
   const isLoading = state === 'loading' || state === 'idle'
@@ -82,6 +83,7 @@ export const Aprovacoes: React.FC = () => {
             onDeactivate={deactivateUser}
             onReactivate={reactivateUser}
             onDelete={deleteUser}
+            onResetPassword={resetUserPasswordAction}
             onRetry={refresh}
           />
         </TabsContent>

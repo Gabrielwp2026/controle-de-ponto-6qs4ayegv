@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { MoreVertical, Search, Shield, UserRound, Users } from 'lucide-react'
+import { KeyRound, MoreVertical, Search, Shield, UserRound, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { usersAdminErrorMessage, type PendingAction } from '@/hooks/useUsersAdmin'
+import { ResetPasswordDialog } from '@/components/aprovacoes/ResetPasswordDialog'
 import {
   DestructiveAlertIcon,
   EmptyState,
@@ -65,6 +66,7 @@ interface UsersTabProps {
   onDeactivate: (userId: string) => Promise<void>
   onReactivate: (userId: string) => Promise<void>
   onDelete: (userId: string) => Promise<void>
+  onResetPassword: (userId: string) => Promise<{ temporaryPassword: string }>
   onRetry: () => void
 }
 
@@ -77,6 +79,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   onDeactivate,
   onReactivate,
   onDelete,
+  onResetPassword,
   onRetry,
 }) => {
   const [searchInput, setSearchInput] = useState('')
@@ -86,6 +89,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   const [page, setPage] = useState(1)
   const [deactivateTarget, setDeactivateTarget] = useState<User | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
+  const [resetTarget, setResetTarget] = useState<User | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
 
   // Debounce de 300ms no campo de busca.
@@ -277,6 +281,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                           )
                         }
                         onDelete={() => setDeleteTarget(user)}
+                        onResetPassword={() => setResetTarget(user)}
                         setDeactivateTarget={setDeactivateTarget}
                       />
                     </TableCell>
@@ -320,6 +325,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       )
                     }
                     onDelete={() => setDeleteTarget(user)}
+                    onResetPassword={() => setResetTarget(user)}
                     setDeactivateTarget={setDeactivateTarget}
                   />
                 </div>
@@ -458,6 +464,13 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Redefinição de senha: confirmação + view de resultado com a senha temporária */}
+      <ResetPasswordDialog
+        target={resetTarget}
+        onReset={onResetPassword}
+        onClose={() => setResetTarget(null)}
+      />
     </div>
   )
 }
@@ -469,6 +482,7 @@ interface UserRowActionsProps {
   onDeactivate: () => void
   onReactivate: () => void
   onDelete: () => void
+  onResetPassword: () => void
   setDeactivateTarget: (user: User) => void
 }
 
@@ -480,15 +494,25 @@ const UserRowActions: React.FC<UserRowActionsProps> = ({
   onDeactivate,
   onReactivate,
   onDelete,
+  onResetPassword,
   setDeactivateTarget,
 }) => {
   const running =
     isActionRunning(user.id, 'deactivate') ||
     isActionRunning(user.id, 'reactivate') ||
-    isActionRunning(user.id, 'delete')
+    isActionRunning(user.id, 'delete') ||
+    isActionRunning(user.id, 'reset-password')
 
   const menuContent = (
     <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+      <DropdownMenuItem
+        disabled={isSelf || running}
+        onSelect={onResetPassword}
+        className="flex items-center gap-2 px-2.5 py-2 text-sm cursor-pointer min-h-[44px]"
+      >
+        <KeyRound className="h-4 w-4" />
+        <span>Redefinir senha</span>
+      </DropdownMenuItem>
       {user.status === 'ativo' ? (
         <DropdownMenuItem
           disabled={isSelf || running}
