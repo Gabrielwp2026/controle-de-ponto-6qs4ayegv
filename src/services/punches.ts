@@ -86,6 +86,26 @@ export async function listPunchesForDateKey(dateKey: string): Promise<Punch[]> {
   }
 }
 
+/**
+ * Lista as batidas do usuário autenticado num mês (chave yyyy-MM):
+ * filtra por dateKey começando com o mês, ordena por timestamp ascendente
+ * e pagina internamente com getFullList até carregar todos os registros do mês.
+ */
+export async function listPunchesForMonth(monthKey: string): Promise<Punch[]> {
+  // Filtro no PocketBase: dateKey ~ 'yyyy-MM' ou dateKey >= 'yyyy-MM-01' && dateKey <= 'yyyy-MM-31'
+  // Usamos operador ~ (contains/prefix) ou comparação por faixa para garantir index scan
+  const filter = `dateKey ~ '${monthKey}'`
+  try {
+    const records = await pb.collection(PUNCHES_COLLECTION).getFullList({
+      filter,
+      sort: 'timestamp',
+    })
+    return records.map(toPunchModel)
+  } catch (error: unknown) {
+    throw mapPunchesError(error, LIST_FALLBACK_MESSAGE)
+  }
+}
+
 /** Mensagem exata do backend quando a resposta traz um texto utilizável. */
 function backendMessage(error: unknown): string | null {
   if (error instanceof ClientResponseError) {
