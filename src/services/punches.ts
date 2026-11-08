@@ -106,6 +106,49 @@ export async function listPunchesForMonth(monthKey: string): Promise<Punch[]> {
   }
 }
 
+/**
+ * Lista as batidas de uma lista de userIds entre um dateKey inicial e final (inclusivos),
+ * ordenadas por timestamp ascendente. Pagina internamente com getFullList até carregar tudo.
+ * Se a lista de userIds estiver vazia, retorna array vazio imediatamente sem chamar o backend.
+ */
+export async function listPunchesForUserIdsAndDateRange(
+  userIds: string[],
+  startDateKey: string,
+  endDateKey: string,
+): Promise<Punch[]> {
+  if (userIds.length === 0) {
+    return []
+  }
+
+  // Monta o filtro: dateKey >= '...' && dateKey <= '...' && (userId = '...' || userId = '...')
+  // Para evitar filtros gigantescos caso haja muitos IDs, fatiamos em lotes de 50 se necessário.
+  const BATCH_SIZE = 50
+  const allPunches: Punch[] = []
+
+  try {
+    for (let i = 0; i < userIds.length; i += BATCH_SIZE) {
+      const slice = userIds.slice(i, i + BATCH_SIZE)
+      const usersFilter = slice.map((id) => `userId = "${id}"`).join(' || ')
+      const filter = `dateKey >= "${startDateKey}" && dateKey <= "${endDateKey}" && (${usersFilter})`
+
+      const records = await pb.collection(PUNCHES_COLLECTION).getFullList({
+        filter,
+        sort: 'timestamp',
+      })
+      allPunches.push(...records.map(toPunchModel))
+    }
+
+    // Garante ordenação cronológica se houver múltiplos lotes
+    if (userIds.length > BATCH_SIZE) {
+      allPunches.sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    }
+
+    return allPunches
+  } catch (error: unknown) {
+    throw mapPunchesError(error, LIST_FALLBACK_MESSAGE)
+  }
+}
+
 /** Mensagem exata do backend quando a resposta traz um texto utilizável. */
 function backendMessage(error: unknown): string | null {
   if (error instanceof ClientResponseError) {
