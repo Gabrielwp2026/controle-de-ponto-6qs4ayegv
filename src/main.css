@@ -1,0 +1,154 @@
+/* Global styles - Theme, font, utilities, animations and global components */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 320 30% 98%;
+    --foreground: 300 25% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 300 25% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 300 25% 14%;
+    --primary: 322 78% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 275 60% 95%;
+    --secondary-foreground: 300 25% 14%;
+    --accent: 270 70% 62%;
+    --accent-foreground: 0 0% 100%;
+    --muted: 300 20% 95%;
+    --muted-foreground: 300 10% 40%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 300 20% 90%;
+    --input: 300 20% 90%;
+    --ring: 322 78% 48%;
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 300 25% 14%;
+    --sidebar-primary: 322 78% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 275 60% 95%;
+    --sidebar-accent-foreground: 322 78% 48%;
+    --sidebar-border: 300 20% 90%;
+    --sidebar-ring: 322 78% 48%;
+
+    --chart-1: 322 78% 48%;
+    --chart-2: 270 70% 62%;
+    --chart-3: 275 60% 45%;
+    --chart-4: 300 25% 30%;
+    --chart-5: 340 75% 55%;
+  }
+
+  .dark {
+    --background: 292 25% 10%;
+    --foreground: 320 20% 96%;
+    --card: 292 22% 14%;
+    --card-foreground: 320 20% 96%;
+    --popover: 292 22% 14%;
+    --popover-foreground: 320 20% 96%;
+    --primary: 322 85% 62%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 292 30% 20%;
+    --secondary-foreground: 320 20% 96%;
+    --accent: 270 75% 72%;
+    --accent-foreground: 292 25% 10%;
+    --muted: 292 20% 18%;
+    --muted-foreground: 300 12% 68%;
+    --destructive: 0 80% 65%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 292 18% 24%;
+    --input: 292 18% 24%;
+    --ring: 322 85% 62%;
+
+    --sidebar-background: 292 22% 14%;
+    --sidebar-foreground: 320 20% 96%;
+    --sidebar-primary: 322 85% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 292 30% 20%;
+    --sidebar-accent-foreground: 322 85% 62%;
+    --sidebar-border: 292 18% 24%;
+    --sidebar-ring: 322 85% 62%;
+
+    --chart-1: 322 85% 62%;
+    --chart-2: 270 75% 72%;
+    --chart-3: 285 50% 55%;
+    --chart-4: 310 40% 70%;
+    --chart-5: 330 80% 70%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family:
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Poppins', sans-serif;
+  }
+
+  /* NEVER REMOVE THIS */
+  section[aria-label='Notifications alt+T'] {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+@layer utilities {
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-page-enter {
+    animation: page-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes skeleton-shimmer {
+    0% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.6;
+    }
+  }
+
+  .animate-skeleton-shimmer {
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+}
