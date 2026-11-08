@@ -166,49 +166,61 @@ const MinhaEquipe: React.FC = () => {
     : null
 
   return (
-    <div className="animate-page-enter space-y-6">
-      <PageHeader
-        title="Minha Equipe"
-        subtitle="Monte seu time. Apenas equipes aprovadas aparecem nos relatórios."
-        action={
-          <Button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="min-h-[44px] h-11 font-semibold rounded-xl"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Nova equipe
-          </Button>
-        }
-      />
+    <div className="animate-page-enter">
+      {/* Header da página com espaçamento de 24px até a lista/conteúdo */}
+      <div className="mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="font-heading font-semibold text-[22px] sm:text-[28px] text-foreground leading-tight tracking-tight">
+              Minha Equipe
+            </h1>
+            <p className="font-sans font-normal text-sm text-muted-foreground mt-1 max-w-[560px] leading-relaxed">
+              Monte seu time. Apenas equipes aprovadas aparecem nos relatórios.
+            </p>
+          </div>
+          <div className="w-full sm:w-auto shrink-0">
+            <Button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="h-12 w-full sm:w-auto font-semibold rounded-[12px] bg-primary text-primary-foreground px-5 shadow-sm hover:bg-primary/90 transition-colors"
+            >
+              <Plus className="mr-2 h-4 w-4 shrink-0" />
+              Nova equipe
+            </Button>
+          </div>
+        </div>
+      </div>
 
       {/* Estados da Lista */}
       {state === 'loading' || state === 'idle' ? (
         <TeamsGridSkeleton count={4} />
       ) : state === 'error' ? (
-        <div className="rounded-2xl border border-border/70 bg-card p-6">
+        <div className="rounded-2xl border border-border bg-card p-6">
           <LoadErrorState
             description="Não foi possível carregar as equipes. Verifique sua conexão e tente novamente."
             onRetry={refresh}
           />
         </div>
       ) : teams.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border/70 bg-card/40 p-8">
-          <EmptyState
-            icon={<Users />}
-            title="Você ainda não tem equipes"
-            description="Crie sua primeira equipe e selecione os agentes que fazem parte dela."
-          />
-          <div className="flex justify-center mt-2">
-            <Button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="min-h-[44px] h-11 font-semibold rounded-xl"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Nova equipe
-            </Button>
+        <div className="rounded-2xl border border-dashed border-border bg-card/40 flex flex-col items-center justify-center text-center py-12 px-6">
+          {/* Círculo 72px com fundo secondary e ícone primary 48px */}
+          <div className="h-[72px] w-[72px] rounded-full bg-secondary flex items-center justify-center mb-4 shrink-0">
+            <Users className="h-12 w-12 text-primary" strokeWidth={1.75} />
           </div>
+          <h3 className="font-heading font-semibold text-[18px] text-foreground leading-tight mb-1.5">
+            Você ainda não tem equipes
+          </h3>
+          <p className="font-sans font-normal text-sm text-muted-foreground max-w-[380px] leading-relaxed">
+            Crie sua primeira equipe e selecione os agentes que fazem parte dela.
+          </p>
+          <Button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="mt-5 h-12 font-semibold rounded-[12px] bg-primary text-primary-foreground px-5 shadow-sm hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="mr-2 h-4 w-4 shrink-0" />
+            Nova equipe
+          </Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

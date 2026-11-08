@@ -1,16 +1,13 @@
 import React, { useState } from 'react'
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { buttonVariants } from '@/components/ui/button'
-import { Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { AlertTriangle, CheckCircle2, FileEdit, Loader2 } from 'lucide-react'
 import type { Team } from '@/types'
 
 // ---------------------------------------------------------------------------
@@ -44,18 +41,38 @@ export const ApproveTeamDialog: React.FC<ApproveTeamDialogProps> = ({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Aprovar equipe &ldquo;{team?.name}&rdquo;?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Ao aprovar, esta equipe passará a refletir nos relatórios. Você poderá reabri-la quando
-            quiser.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
+      <AlertDialogContent className="sm:max-w-md w-full p-6 rounded-[16px] border border-border shadow-lg">
+        {/* Ícone em círculo primary 12% acima do título */}
+        <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
+          <div className="h-12 w-12 rounded-full bg-primary/[0.12] text-primary flex items-center justify-center mb-3 shrink-0">
+            <CheckCircle2 className="h-6 w-6" strokeWidth={2} />
+          </div>
+
+          <AlertDialogHeader className="text-center sm:text-left space-y-1.5 p-0">
+            <AlertDialogTitle className="font-heading font-semibold text-[20px] text-foreground leading-snug">
+              Aprovar equipe &ldquo;{team?.name}&rdquo;?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-sans font-normal text-sm text-muted-foreground leading-relaxed">
+              Ao aprovar, esta equipe passará a refletir nos relatórios. Você poderá reabri-la
+              quando quiser.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 pt-3">
+          <Button
+            type="button"
+            variant="outline"
             disabled={loading}
+            className="h-11 rounded-[12px] border-border font-semibold text-sm px-5"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            disabled={loading}
+            className="h-11 rounded-[12px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm px-5 shadow-sm"
             onClick={(e) => {
               e.preventDefault()
               void handleConfirm()
@@ -63,8 +80,8 @@ export const ApproveTeamDialog: React.FC<ApproveTeamDialogProps> = ({
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Aprovar equipe
-          </AlertDialogAction>
-        </AlertDialogFooter>
+          </Button>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   )
@@ -101,17 +118,37 @@ export const ReopenTeamDialog: React.FC<ReopenTeamDialogProps> = ({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Reabrir &ldquo;{team?.name}&rdquo; como rascunho?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Esta equipe deixará de aparecer nos relatórios até ser aprovada novamente.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
+      <AlertDialogContent className="sm:max-w-md w-full p-6 rounded-[16px] border border-border shadow-lg">
+        {/* Ícone em círculo primary 12% acima do título */}
+        <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
+          <div className="h-12 w-12 rounded-full bg-primary/[0.12] text-primary flex items-center justify-center mb-3 shrink-0">
+            <FileEdit className="h-6 w-6" strokeWidth={2} />
+          </div>
+
+          <AlertDialogHeader className="text-center sm:text-left space-y-1.5 p-0">
+            <AlertDialogTitle className="font-heading font-semibold text-[20px] text-foreground leading-snug">
+              Reabrir &ldquo;{team?.name}&rdquo; como rascunho?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-sans font-normal text-sm text-muted-foreground leading-relaxed">
+              Esta equipe deixará de aparecer nos relatórios até ser aprovada novamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 pt-3">
+          <Button
+            type="button"
+            variant="outline"
             disabled={loading}
+            className="h-11 rounded-[12px] border-border font-semibold text-sm px-5"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            disabled={loading}
+            className="h-11 rounded-[12px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm px-5 shadow-sm"
             onClick={(e) => {
               e.preventDefault()
               void handleConfirm()
@@ -119,8 +156,8 @@ export const ReopenTeamDialog: React.FC<ReopenTeamDialogProps> = ({
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Reabrir como rascunho
-          </AlertDialogAction>
-        </AlertDialogFooter>
+          </Button>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   )
@@ -157,18 +194,38 @@ export const DeleteTeamDialog: React.FC<DeleteTeamDialogProps> = ({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Excluir equipe</AlertDialogTitle>
-          <AlertDialogDescription>
-            Esta ação é permanente. Os agentes não serão excluídos, apenas a equipe.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
+      <AlertDialogContent className="sm:max-w-md w-full p-6 rounded-[16px] border border-border shadow-lg">
+        {/* Ícone de alerta em círculo destrutivo 12% acima do título */}
+        <div className="flex flex-col items-center sm:items-start text-center sm:text-left">
+          <div className="h-12 w-12 rounded-full bg-destructive/[0.12] text-destructive flex items-center justify-center mb-3 shrink-0">
+            <AlertTriangle className="h-6 w-6" strokeWidth={2} />
+          </div>
+
+          <AlertDialogHeader className="text-center sm:text-left space-y-1.5 p-0">
+            <AlertDialogTitle className="font-heading font-semibold text-[20px] text-foreground leading-snug">
+              Excluir equipe
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-sans font-normal text-sm text-muted-foreground leading-relaxed">
+              Esta ação é permanente. Os agentes não serão excluídos, apenas a equipe.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 pt-3">
+          <Button
+            type="button"
+            variant="outline"
             disabled={loading}
-            className={buttonVariants({ variant: 'destructive' })}
+            className="h-11 rounded-[12px] border-border font-semibold text-sm px-5"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={loading}
+            className="h-11 rounded-[12px] font-semibold text-sm px-5 shadow-sm"
             onClick={(e) => {
               e.preventDefault()
               void handleConfirm()
@@ -176,8 +233,8 @@ export const DeleteTeamDialog: React.FC<DeleteTeamDialogProps> = ({
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Excluir definitivamente
-          </AlertDialogAction>
-        </AlertDialogFooter>
+          </Button>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   )
