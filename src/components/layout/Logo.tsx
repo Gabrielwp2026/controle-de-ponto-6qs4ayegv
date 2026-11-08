@@ -1,7 +1,8 @@
 import React from 'react'
 import { Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { CURRENT_ROLE, getDefaultRouteForRole } from '@/constants'
+import { getDefaultRouteForRole } from '@/constants'
+import { useAuth } from '@/hooks/use-auth'
 
 interface LogoProps {
   className?: string
@@ -9,7 +10,8 @@ interface LogoProps {
 }
 
 export const Logo: React.FC<LogoProps> = ({ className = '', iconSize = 'md' }) => {
-  const homePath = getDefaultRouteForRole(CURRENT_ROLE)
+  const { user } = useAuth()
+  const homePath = user ? getDefaultRouteForRole(user.role) : '/login'
 
   const sizeClasses = {
     sm: 'h-8 w-8',

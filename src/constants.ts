@@ -1,12 +1,10 @@
 import { Clock, Calendar, BarChart3, CheckCircle2, Users } from 'lucide-react'
 import type { NavItem, Role } from './types'
 
-/**
- * Papel ativo atual na aplicação (fundação visual - Fase 1).
- * Alterne entre "usuario" e "lideranca" para visualizar as diferentes rotas e navegações.
- * Na Fase 2 este valor virá do backend/autenticação.
- */
-export const CURRENT_ROLE: Role = 'usuario'
+export const ROLE_LABELS: Record<Role, string> = {
+  usuario: 'Usuário',
+  lideranca: 'Liderança',
+}
 
 export const NAV_ITEMS_USUARIO: NavItem[] = [
   {

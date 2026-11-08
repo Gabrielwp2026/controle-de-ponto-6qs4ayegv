@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Compass } from 'lucide-react'
-import { CURRENT_ROLE, getDefaultRouteForRole } from '@/constants'
+import { getDefaultRouteForRole } from '@/constants'
+import { useAuth } from '@/hooks/use-auth'
 
 const NotFound: React.FC = () => {
-  const homeRoute = getDefaultRouteForRole(CURRENT_ROLE)
+  const { user } = useAuth()
+  const homeRoute = user ? getDefaultRouteForRole(user.role) : '/login'
 
   return (
     <Card className="w-full border-border/80 shadow-md rounded-2xl bg-card text-center overflow-hidden">

@@ -1,14 +1,21 @@
 import React, { Suspense, lazy } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ThemeProvider } from '@/contexts/ThemeContext'
+import { AuthProvider } from '@/contexts/AuthContext'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { BareLayout } from '@/components/layout/BareLayout'
 import { PageSkeleton } from '@/components/layout/PageSkeleton'
-import { CURRENT_ROLE, getDefaultRouteForRole } from '@/constants'
+import {
+  AuthGate,
+  GuestOnly,
+  HomeRedirect,
+  RequireAuth,
+  RequireRole,
+} from '@/components/auth/RouteGuards'
 
 // Lazy loading de todas as rotas
 const MeuPonto = lazy(() => import('./pages/MeuPonto'))
@@ -21,41 +28,57 @@ const Cadastro = lazy(() => import('./pages/Cadastro'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 const App: React.FC = () => {
-  const defaultRoute = getDefaultRouteForRole(CURRENT_ROLE)
-
   return (
     <ErrorBoundary>
       <ThemeProvider>
         <TooltipProvider>
           <Toaster />
           <Sonner />
-          <BrowserRouter>
-            <Suspense fallback={<PageSkeleton />}>
-              <Routes>
-                {/* Redirecionamento da raiz conforme CURRENT_ROLE */}
-                <Route path="/" element={<Navigate to={defaultRoute} replace />} />
+          <AuthProvider>
+            <BrowserRouter>
+              <Suspense fallback={<PageSkeleton />}>
+                <Routes>
+                  {/* Sessão restaurada antes de qualquer rota (skeleton enquanto carrega) */}
+                  <Route element={<AuthGate />}>
+                    {/* Raiz redireciona para a home do papel (ou para /login) */}
+                    <Route path="/" element={<HomeRedirect />} />
 
-                {/* Rotas com AppLayout (Header + Sidebar desktop + Sheet mobile) */}
-                <Route element={<AppLayout />}>
-                  {/* Rotas do papel Usuário */}
-                  <Route path="/meu-ponto" element={<MeuPonto />} />
-                  <Route path="/calendario" element={<Calendario />} />
+                    {/* Visitante: login e cadastro. Autenticado é levado para a home do papel */}
+                    <Route element={<GuestOnly />}>
+                      <Route element={<BareLayout />}>
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/cadastro" element={<Cadastro />} />
+                      </Route>
+                    </Route>
 
-                  {/* Rotas do papel Liderança */}
-                  <Route path="/relatorios" element={<Relatorios />} />
-                  <Route path="/aprovacoes" element={<Aprovacoes />} />
-                  <Route path="/minha-equipe" element={<MinhaEquipe />} />
-                </Route>
+                    {/* Demais rotas exigem sessão */}
+                    <Route element={<RequireAuth />}>
+                      {/* Rotas com AppLayout (Header + Sidebar desktop + Sheet mobile) */}
+                      <Route element={<AppLayout />}>
+                        {/* Rotas do papel Usuário */}
+                        <Route element={<RequireRole roles={['usuario']} />}>
+                          <Route path="/meu-ponto" element={<MeuPonto />} />
+                          <Route path="/calendario" element={<Calendario />} />
+                        </Route>
 
-                {/* Rotas com BareLayout (sem header, sem sidebar, card centralizado + theme toggle) */}
-                <Route element={<BareLayout />}>
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/cadastro" element={<Cadastro />} />
-                  <Route path="*" element={<NotFound />} />
-                </Route>
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
+                        {/* Rotas do papel Liderança */}
+                        <Route element={<RequireRole roles={['lideranca']} />}>
+                          <Route path="/relatorios" element={<Relatorios />} />
+                          <Route path="/aprovacoes" element={<Aprovacoes />} />
+                          <Route path="/minha-equipe" element={<MinhaEquipe />} />
+                        </Route>
+                      </Route>
+
+                      {/* Rota não encontrada (sem header, sem sidebar) */}
+                      <Route element={<BareLayout />}>
+                        <Route path="*" element={<NotFound />} />
+                      </Route>
+                    </Route>
+                  </Route>
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </AuthProvider>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

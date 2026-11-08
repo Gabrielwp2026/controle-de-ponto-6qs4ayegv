@@ -1,6 +1,7 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
-import { CURRENT_ROLE, getNavItemsForRole } from '@/constants'
+import { getNavItemsForRole } from '@/constants'
+import { useAuth } from '@/hooks/use-auth'
 
 interface SidebarNavProps {
   onItemClick?: () => void
@@ -8,7 +9,8 @@ interface SidebarNavProps {
 }
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({ onItemClick, className = '' }) => {
-  const navItems = getNavItemsForRole(CURRENT_ROLE)
+  const { user } = useAuth()
+  const navItems = user ? getNavItemsForRole(user.role) : []
 
   return (
     <nav className={`flex flex-col gap-2 ${className}`} aria-label="Navegação principal">

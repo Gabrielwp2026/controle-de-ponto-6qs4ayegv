@@ -14,12 +14,14 @@ import {
   SheetDescription,
   SheetTrigger,
 } from '@/components/ui/sheet'
-import { CURRENT_ROLE } from '@/constants'
+import { ROLE_LABELS } from '@/constants'
+import { useAuth } from '@/hooks/use-auth'
 
 export const AppLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user } = useAuth()
 
-  const roleBadge = CURRENT_ROLE === 'lideranca' ? 'Liderança' : 'Colaborador'
+  const roleBadge = user ? ROLE_LABELS[user.role] : ''
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground antialiased">
