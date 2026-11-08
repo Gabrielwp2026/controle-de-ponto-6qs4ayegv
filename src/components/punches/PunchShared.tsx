@@ -16,8 +16,15 @@ import { cn } from '@/lib/utils'
 export const PunchNode: React.FC<{
   punch: Punch
   isLatest: boolean
-}> = ({ punch, isLatest }) => {
-  const label = PUNCH_TYPE_LABELS[punch.type]
+  pausePhase?: 'inicio' | 'retorno' | null
+}> = ({ punch, isLatest, pausePhase }) => {
+  const baseLabel = PUNCH_TYPE_LABELS[punch.type]
+  const label =
+    pausePhase === 'inicio'
+      ? `${baseLabel} · Início`
+      : pausePhase === 'retorno'
+        ? `${baseLabel} · Retorno`
+        : baseLabel
   const edited = punch.editedBy !== null
   const themeClass = `punch-theme-${punch.type}`
 
@@ -182,7 +189,9 @@ export const FeaturedLoggedCard: React.FC<{
 export const TypeSummaryCard: React.FC<{
   type: DurationPunchType
   seconds: number
-}> = ({ type, seconds }) => {
+  inProgress?: boolean
+  semRetorno?: boolean
+}> = ({ type, seconds, inProgress = false, semRetorno = false }) => {
   const themeClass = `punch-theme-${type}`
   const label = PUNCH_TYPE_LABELS[type]
 
@@ -197,19 +206,35 @@ export const TypeSummaryCard: React.FC<{
         borderLeftColor: 'var(--punch-solid)',
       }}
     >
-      <div className="flex items-center gap-1.5">
-        <span
-          className="h-2 w-2 shrink-0 rounded-full"
-          style={{ backgroundColor: 'var(--punch-solid)' }}
-          aria-hidden="true"
-        />
-        <p className="truncate text-[12px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
-          {label}
-        </p>
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: 'var(--punch-solid)' }}
+            aria-hidden="true"
+          />
+          <p className="truncate text-[12px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
+            {label}
+          </p>
+        </div>
+        {inProgress && (
+          <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-medium">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse"
+              aria-hidden="true"
+            />
+            em andamento
+          </span>
+        )}
       </div>
       <p className="mt-1 font-heading text-[22px] font-semibold tabular-nums text-foreground leading-tight">
         {formatDuration(seconds)}
       </p>
+      {semRetorno && (
+        <p className="mt-1 text-[12px] text-muted-foreground leading-tight">
+          Sem retorno registrado
+        </p>
+      )}
     </div>
   )
 }

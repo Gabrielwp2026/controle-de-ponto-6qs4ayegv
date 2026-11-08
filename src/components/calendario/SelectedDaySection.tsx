@@ -44,6 +44,21 @@ function emptySummary(): DaySummary {
     firstEntryAt: null,
     lastExitAt: null,
     punchCount: 0,
+    emAndamento: {
+      pausa_cafe: false,
+      ajuda_administrativa: false,
+      pessoal: false,
+      almoco: false,
+      pausa_bh_plus: false,
+    },
+    semRetorno: {
+      pausa_cafe: false,
+      ajuda_administrativa: false,
+      pessoal: false,
+      almoco: false,
+      pausa_bh_plus: false,
+    },
+    openPauses: [],
   }
 }
 
@@ -165,12 +180,30 @@ export const SelectedDaySection: React.FC<SelectedDaySectionProps> = ({
                   {punches.map((punch, index) => {
                     // O nó marcado "Atual" aparece SOMENTE quando o dia selecionado é hoje
                     const isLatest = isToday && index === punches.length - 1
+                    // Conta batidas do mesmo tipo anteriores para determinar Início/Retorno
+                    let pausePhase: 'inicio' | 'retorno' | null = null
+                    const pauseTypes = [
+                      'pausa_cafe',
+                      'ajuda_administrativa',
+                      'pessoal',
+                      'almoco',
+                      'pausa_bh_plus',
+                    ]
+                    if (pauseTypes.includes(punch.type)) {
+                      let sameTypeCount = 0
+                      for (let i = 0; i <= index; i += 1) {
+                        if (punches[i].type === punch.type) {
+                          sameTypeCount += 1
+                        }
+                      }
+                      pausePhase = sameTypeCount % 2 === 1 ? 'inicio' : 'retorno'
+                    }
                     return (
                       <div
                         key={punch.id}
                         className="shrink-0 snap-center transition-all min-w-[120px]"
                       >
-                        <PunchNode punch={punch} isLatest={isLatest} />
+                        <PunchNode punch={punch} isLatest={isLatest} pausePhase={pausePhase} />
                       </div>
                     )
                   })}
@@ -232,7 +265,13 @@ export const SelectedDaySection: React.FC<SelectedDaySectionProps> = ({
               <SummaryCard label="Total de batidas" value={String(summary.punchCount)} />
 
               {durationEntries.map(([type, seconds]) => (
-                <TypeSummaryCard key={type} type={type} seconds={seconds} />
+                <TypeSummaryCard
+                  key={type}
+                  type={type}
+                  seconds={seconds}
+                  inProgress={summary.emAndamento[type]}
+                  semRetorno={summary.semRetorno[type]}
+                />
               ))}
             </div>
           </div>

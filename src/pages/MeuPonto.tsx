@@ -35,8 +35,10 @@ import {
   formatDateKeyLong,
   formatTimeInTz,
   getTodayDateKey,
+  isPauseType,
   type DaySummary,
   type DurationPunchType,
+  type OpenPause,
 } from '@/utils/punches'
 import type { Punch, PunchType } from '@/types'
 
@@ -85,6 +87,21 @@ function emptySummary(): DaySummary {
     firstEntryAt: null,
     lastExitAt: null,
     punchCount: 0,
+    emAndamento: {
+      pausa_cafe: false,
+      ajuda_administrativa: false,
+      pessoal: false,
+      almoco: false,
+      pausa_bh_plus: false,
+    },
+    semRetorno: {
+      pausa_cafe: false,
+      ajuda_administrativa: false,
+      pessoal: false,
+      almoco: false,
+      pausa_bh_plus: false,
+    },
+    openPauses: [],
   }
 }
 
@@ -94,7 +111,8 @@ const RegisterPunchSection: React.FC<{
   onSelectType: (type: PunchType | null) => void
   onSubmit: () => void
   submitting: boolean
-}> = ({ state, selectedType, onSelectType, onSubmit, submitting }) => {
+  activeOpenPauses: OpenPause[]
+}> = ({ state, selectedType, onSelectType, onSubmit, submitting, activeOpenPauses }) => {
   const isLoading = state === 'loading' || state === 'idle'
   return (
     <Card className="rounded-[16px] border border-border bg-card p-6 shadow-sm transition-colors">
@@ -105,6 +123,28 @@ const RegisterPunchSection: React.FC<{
         <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
           O horário é registrado automaticamente pelo servidor.
         </p>
+
+        {activeOpenPauses.length > 0 && (
+          <div className="mt-4 space-y-2">
+            {activeOpenPauses.map((pause) => (
+              <div
+                key={`${pause.type}-${pause.startedAt}`}
+                role="status"
+                className="flex items-center gap-2.5 rounded-[12px] bg-primary/[0.08] px-4 py-3 text-[13px] text-foreground border border-primary/15"
+              >
+                <Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="leading-snug">
+                  Você está em pausa: <strong>{PUNCH_TYPE_LABELS[pause.type]}</strong> desde{' '}
+                  <span className="tabular-nums font-semibold">
+                    {formatTimeInTz(pause.startedAt)}
+                  </span>
+                  . Registre {PUNCH_TYPE_LABELS[pause.type]} novamente para retornar.
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1.5 flex-1">
             <Label htmlFor="tipo-batida" className="text-xs font-semibold text-foreground/80">
@@ -242,6 +282,16 @@ const TimelineSection: React.FC<{
               <div className="flex items-center gap-8 min-w-full">
                 {punches.map((punch, index) => {
                   const isLatest = index === punches.length - 1
+                  let pausePhase: 'inicio' | 'retorno' | null = null
+                  if (isPauseType(punch.type)) {
+                    let sameTypeCount = 0
+                    for (let i = 0; i <= index; i += 1) {
+                      if (punches[i].type === punch.type) {
+                        sameTypeCount += 1
+                      }
+                    }
+                    pausePhase = sameTypeCount % 2 === 1 ? 'inicio' : 'retorno'
+                  }
                   return (
                     <div
                       key={punch.id}
@@ -250,7 +300,7 @@ const TimelineSection: React.FC<{
                         isLatest ? 'animate-punch-enter' : 'animate-page-enter',
                       )}
                     >
-                      <PunchNode punch={punch} isLatest={isLatest} />
+                      <PunchNode punch={punch} isLatest={isLatest} pausePhase={pausePhase} />
                     </div>
                   )
                 })}
@@ -278,12 +328,21 @@ const MyPonto: React.FC = () => {
     return calculateDaySummary(punches, Date.now())
   }, [punches, state])
 
-  const dayOpen = state === 'success' && summary.loggedInProgress
-  const now = useNowTick(dayOpen)
+  const hasAnyPauseInProgress = useMemo(() => {
+    return Object.values(summary.emAndamento).some(Boolean)
+  }, [summary.emAndamento])
+
+  const needsLiveTick = state === 'success' && (summary.loggedInProgress || hasAnyPauseInProgress)
+  const now = useNowTick(needsLiveTick)
   const liveSummary = useMemo<DaySummary>(() => {
-    if (!dayOpen) return summary
+    if (!needsLiveTick) return summary
     return calculateDaySummary(punches, now)
-  }, [dayOpen, punches, now, summary])
+  }, [needsLiveTick, punches, now, summary])
+
+  // Pausas abertas em andamento no dia de hoje
+  const activeOpenPauses = useMemo(() => {
+    return liveSummary.openPauses.filter((p) => liveSummary.emAndamento[p.type])
+  }, [liveSummary.openPauses, liveSummary.emAndamento])
 
   // Rola ao final da linha quando chega batida nova.
   useEffect(() => {
@@ -356,6 +415,7 @@ const MyPonto: React.FC = () => {
         onSelectType={setSelectedType}
         onSubmit={() => void handleSubmit()}
         submitting={submitting}
+        activeOpenPauses={activeOpenPauses}
       />
 
       <TimelineSection
@@ -389,7 +449,13 @@ const MyPonto: React.FC = () => {
             />
             <SummaryCard label="Total de batidas" value={String(liveSummary.punchCount)} />
             {durationEntries.map(([type, seconds]) => (
-              <TypeSummaryCard key={type} type={type} seconds={seconds} />
+              <TypeSummaryCard
+                key={type}
+                type={type}
+                seconds={seconds}
+                inProgress={liveSummary.emAndamento[type]}
+                semRetorno={liveSummary.semRetorno[type]}
+              />
             ))}
           </div>
         )}
