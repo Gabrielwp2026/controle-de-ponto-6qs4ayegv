@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { AlertCircle, Loader2, Search, Users } from 'lucide-react'
+import { ArrowLeftRight, Loader2, Search, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Team, User } from '@/types'
 
@@ -197,13 +197,16 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
                 const rawOther = otherTeamsByAgent[agent.id] ?? []
                 const otherTeams = rawOther.filter((name) => name !== team?.name)
 
+                const willBeMoved = isChecked && otherTeams.length > 0
+
                 return (
                   <label
                     key={agent.id}
                     htmlFor={`agent-check-${agent.id}`}
                     className={cn(
-                      'group flex items-center gap-3 px-4 h-16 border-b border-border last:border-b-0 select-none transition-colors hover:bg-muted/50',
+                      'group flex items-center gap-3 px-4 min-h-16 py-2.5 border-b border-border last:border-b-0 select-none transition-colors hover:bg-muted/50',
                       isChecked ? 'bg-primary/[0.06]' : 'bg-transparent',
+                      willBeMoved ? 'border-l-[3px] border-l-amber-500' : 'border-l-0',
                       saving ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                     )}
                   >
@@ -230,21 +233,34 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
                       <span className="font-sans font-semibold text-sm text-foreground truncate leading-snug">
                         {agent.name}
                       </span>
-                      <div className="flex items-center gap-2 flex-wrap min-w-0">
-                        <span className="text-[13px] text-muted-foreground truncate leading-tight">
-                          {agent.email}
-                        </span>
-                        {otherTeams.length > 0 &&
-                          (isChecked ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium leading-none bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0">
-                              Será movido de: {otherTeams.join(', ')}
+                      <span className="text-[13px] text-muted-foreground truncate leading-tight">
+                        {agent.email}
+                      </span>
+                      {otherTeams.length > 0 && (
+                        <div className="mt-1">
+                          <span
+                            key={isChecked ? 'moved' : 'also'}
+                            className={cn(
+                              'inline-flex items-center rounded-full px-2 py-[3px] text-[11px] font-semibold leading-normal pointer-events-none select-none transition-opacity duration-150 animate-in fade-in max-w-full',
+                              isChecked
+                                ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 gap-1.5'
+                                : 'bg-muted text-muted-foreground',
+                            )}
+                          >
+                            {isChecked && (
+                              <ArrowLeftRight
+                                className="h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="break-words">
+                              {isChecked
+                                ? `Será movido de: ${otherTeams.join(', ')}`
+                                : `Também em: ${otherTeams.join(', ')}`}
                             </span>
-                          ) : (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-normal leading-none bg-muted text-muted-foreground shrink-0">
-                              Também em: {otherTeams.join(', ')}
-                            </span>
-                          ))}
-                      </div>
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </label>
                 )
@@ -259,19 +275,33 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
   const footerButtons = (
     <div className="flex flex-col gap-3 w-full">
       {/* Aviso informativo quando pelo menos um agente marcado pertence a outra equipe */}
-      {movedAgentsCount > 0 && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-[10px] bg-amber-500/10 border border-amber-500/20 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-300"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-          <p className="font-sans leading-relaxed">
-            {movedAgentsCount === 1
-              ? '1 agente será movido de outra equipe e deixará de fazer parte dela.'
-              : `${movedAgentsCount} agentes serão movidos de outras equipes e deixarão de fazer parte delas.`}
-          </p>
+      <div
+        className={cn(
+          'grid transition-all duration-150 ease-out',
+          movedAgentsCount > 0
+            ? 'grid-rows-[1fr] opacity-100 mb-3'
+            : 'grid-rows-[0fr] opacity-0 mb-0 pointer-events-none',
+        )}
+      >
+        <div className="overflow-hidden">
+          {movedAgentsCount > 0 && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-[12px] bg-amber-500/15 border border-amber-500/30 px-4 py-3 text-[13px] text-foreground"
+            >
+              <ArrowLeftRight
+                className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400 mt-0.5"
+                aria-hidden="true"
+              />
+              <p className="font-sans leading-relaxed flex-1">
+                {movedAgentsCount === 1
+                  ? '1 agente será movido de outra equipe e deixará de fazer parte dela.'
+                  : `${movedAgentsCount} agentes serão movidos de outras equipes e deixarão de fazer parte delas.`}
+              </p>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 w-full">
         <Button
