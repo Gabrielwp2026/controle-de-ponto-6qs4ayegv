@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-08T16:13:22.514Z",
+  "generatedAt": "2026-11-08T16:28:37.444Z",
   "collections": [
     {
       "name": "users",
@@ -160,6 +160,25 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "isManual",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "manualBy",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "manualReason",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
