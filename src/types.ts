@@ -60,3 +60,16 @@ export interface Punch {
   originalTimestamp: string | null
   editReason: string | null
 }
+
+/** Status de uma equipe. */
+export type TeamStatus = 'rascunho' | 'aprovada'
+
+/** Equipe de trabalho (coleção teams do PocketBase). */
+export interface Team {
+  id: string
+  name: string
+  leader: string
+  members: string[]
+  status: TeamStatus
+  createdAt: string
+}
