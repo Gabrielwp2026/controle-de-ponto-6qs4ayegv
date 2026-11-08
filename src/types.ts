@@ -34,3 +34,29 @@ export interface ResetPasswordResponse {
 }
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated'
+
+/** Tipos de batida armazenados na coleção punches. */
+export type PunchType =
+  | 'entrada'
+  | 'saida'
+  | 'pausa_cafe'
+  | 'ajuda_administrativa'
+  | 'pessoal'
+  | 'almoco'
+  | 'pausa_bh_plus'
+
+/** Batida de ponto (coleção punches do PocketBase). */
+export interface Punch {
+  id: string
+  userId: string
+  type: PunchType
+  /** Data/hora ISO gerada pelo servidor (horário do servidor, nunca do cliente). */
+  timestamp: string
+  /** Dia da batida no fuso America/Sao_Paulo (yyyy-MM-dd). */
+  dateKey: string
+  editedBy: string | null
+  editedAt: string | null
+  originalType: string | null
+  originalTimestamp: string | null
+  editReason: string | null
+}

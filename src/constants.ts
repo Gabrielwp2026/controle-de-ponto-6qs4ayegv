@@ -1,10 +1,32 @@
 import { Clock, Calendar, BarChart3, CheckCircle2, Users } from 'lucide-react'
-import type { NavItem, Role } from './types'
+import type { NavItem, PunchType, Role } from './types'
 
 export const ROLE_LABELS: Record<Role, string> = {
   usuario: 'Usuário',
   lideranca: 'Liderança',
 }
+
+/** Rótulos em português dos tipos de batida (valores armazenados no backend). */
+export const PUNCH_TYPE_LABELS: Record<PunchType, string> = {
+  entrada: 'Entrada',
+  saida: 'Saída',
+  pausa_cafe: 'Pausa Café',
+  ajuda_administrativa: 'Ajuda Administrativa',
+  pessoal: 'Pessoal',
+  almoco: 'Almoço',
+  pausa_bh_plus: 'Pausa BH+',
+}
+
+/** Tipos de batida na ordem exibida na interface. */
+export const PUNCH_TYPES: PunchType[] = [
+  'entrada',
+  'saida',
+  'pausa_cafe',
+  'ajuda_administrativa',
+  'pessoal',
+  'almoco',
+  'pausa_bh_plus',
+]
 
 export const NAV_ITEMS_USUARIO: NavItem[] = [
   {

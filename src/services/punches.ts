@@ -1,0 +1,112 @@
+/// Serviço da coleção "punches": listar as batidas do usuário autenticado
+/// para um dia (dateKey) e registrar uma nova batida. O servidor força
+/// userId, timestamp e dateKey — o cliente envia SOMENTE o campo type.
+import { ClientResponseError, type RecordModel } from 'pocketbase'
+
+import pb from '@/lib/pocketbase/client'
+import type { Punch, PunchType } from '@/types'
+
+const PUNCHES_COLLECTION = 'punches'
+
+const LIST_FALLBACK_MESSAGE = 'Não foi possível carregar as batidas. Tente novamente.'
+const CREATE_FALLBACK_MESSAGE = 'Não foi possível registrar a batida. Tente novamente.'
+const NETWORK_MESSAGE = 'Não foi possível conectar. Tente novamente.'
+
+const PUNCH_TYPES: readonly string[] = [
+  'entrada',
+  'saida',
+  'pausa_cafe',
+  'ajuda_administrativa',
+  'pessoal',
+  'almoco',
+  'pausa_bh_plus',
+]
+
+/** Erro de batidas com mensagem já pronta para o usuário (em português). */
+export class PunchesError extends Error {
+  readonly code: 'network' | 'forbidden' | 'backend'
+
+  constructor(code: 'network' | 'forbidden' | 'backend', message: string) {
+    super(message)
+    this.name = 'PunchesError'
+    this.code = code
+  }
+}
+
+function readString(record: RecordModel, key: string): string | null {
+  const value: unknown = record[key]
+  if (typeof value !== 'string') return null
+  return value === '' ? null : value
+}
+
+function toType(value: string): PunchType {
+  return PUNCH_TYPES.includes(value) ? (value as PunchType) : 'entrada'
+}
+
+/** Converte um registro bruto do PocketBase no tipo Punch do app. */
+export function toPunchModel(record: RecordModel): Punch {
+  return {
+    id: readString(record, 'id') ?? '',
+    userId: readString(record, 'userId') ?? '',
+    type: toType(readString(record, 'type') ?? ''),
+    timestamp: readString(record, 'timestamp') ?? '',
+    dateKey: readString(record, 'dateKey') ?? '',
+    editedBy: readString(record, 'editedBy'),
+    editedAt: readString(record, 'editedAt'),
+    originalType: readString(record, 'originalType'),
+    originalTimestamp: readString(record, 'originalTimestamp'),
+    editReason: readString(record, 'editReason'),
+  }
+}
+
+function isNetworkError(error: unknown): boolean {
+  if (error instanceof ClientResponseError) return error.status === 0
+  return error instanceof TypeError
+}
+
+function mapPunchesError(error: unknown, fallbackMessage: string): PunchesError {
+  if (isNetworkError(error)) return new PunchesError('network', NETWORK_MESSAGE)
+  if (error instanceof ClientResponseError && error.status === 403) {
+    return new PunchesError('forbidden', 'Você não tem permissão para esta ação.')
+  }
+  return new PunchesError('backend', fallbackMessage)
+}
+
+/** Lista as batidas do usuário autenticado para um dateKey, ordenadas por timestamp. */
+export async function listPunchesForDateKey(dateKey: string): Promise<Punch[]> {
+  const filter = `dateKey='${dateKey}'`
+  try {
+    const records = await pb.collection(PUNCHES_COLLECTION).getFullList({
+      filter,
+      sort: 'timestamp',
+    })
+    return records.map(toPunchModel)
+  } catch (error: unknown) {
+    throw mapPunchesError(error, LIST_FALLBACK_MESSAGE)
+  }
+}
+
+/** Mensagem exata do backend quando a resposta traz um texto utilizável. */
+function backendMessage(error: unknown): string | null {
+  if (error instanceof ClientResponseError) {
+    const raw: unknown = error.response?.message
+    if (typeof raw === 'string' && raw.trim() !== '') return raw.trim()
+  }
+  return null
+}
+
+/**
+ * Registra uma batida enviando apenas o campo type (userId, timestamp e
+ * dateKey são forçados pelo servidor). Lança PunchesError com a mensagem
+ * exata do backend quando existir (ex.: "Tipo de batida inválido.").
+ */
+export async function createPunch(type: PunchType): Promise<Punch> {
+  try {
+    const record = await pb.collection(PUNCHES_COLLECTION).create({ type })
+    return toPunchModel(record)
+  } catch (error: unknown) {
+    const message = backendMessage(error)
+    if (message) throw new PunchesError('backend', message)
+    throw mapPunchesError(error, CREATE_FALLBACK_MESSAGE)
+  }
+}
