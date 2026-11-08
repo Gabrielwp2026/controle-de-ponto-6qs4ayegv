@@ -31,14 +31,14 @@ import {
 import { usersAdminErrorMessage, type PendingAction } from '@/hooks/useUsersAdmin'
 import type { AdminUser } from '@/services/usersAdmin'
 import {
+  DestructiveAlertIcon,
   EmptyState,
+  InitialsAvatar,
   LoadErrorState,
   RequestsSkeleton,
   formatRequestDateTime,
 } from '@/components/aprovacoes/UsersAdminShared'
 import type { Role, User } from '@/types'
-
-const FALLBACK_ERROR_MESSAGE = 'Não foi possível concluir a ação. Tente novamente.'
 
 interface PendingRequestsTabProps {
   requests: AdminUser[]
@@ -125,24 +125,27 @@ export const PendingRequestsTab: React.FC<PendingRequestsTabProps> = ({
       {requests.map((user) => (
         <div
           key={user.id}
-          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-xs"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-border/70 bg-card p-4 transition-colors duration-150 hover:border-primary/40"
         >
-          <div className="min-w-0">
-            <p className="font-heading font-semibold text-sm text-foreground truncate">
-              {user.name || 'Sem nome'}
-            </p>
-            <p className="text-sm text-muted-foreground break-all">{user.email}</p>
-            <p className="text-xs text-muted-foreground/80 mt-1">
-              Solicitado em {formatRequestDateTime(user.createdAt)}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <InitialsAvatar name={user.name || ''} />
+            <div className="min-w-0">
+              <p className="font-sans text-[15px] font-semibold text-foreground truncate">
+                {user.name || 'Sem nome'}
+              </p>
+              <p className="text-[13px] text-muted-foreground break-all">{user.email}</p>
+              <p className="text-xs text-muted-foreground/80 mt-1">
+                Solicitado em {formatRequestDateTime(user.createdAt)}
+              </p>
+            </div>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex flex-col sm:flex-row gap-2 sm:shrink-0">
             <Button
               type="button"
               size="sm"
               onClick={() => openApprove(user)}
               disabled={pendingAction?.userId === user.id}
-              className="min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 min-h-[44px] w-full sm:w-auto rounded-xl px-4 font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"
             >
               {pendingAction?.userId === user.id && pendingAction.type === 'approve' ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -155,7 +158,7 @@ export const PendingRequestsTab: React.FC<PendingRequestsTabProps> = ({
               variant="outline"
               onClick={() => setRefuseTarget(user)}
               disabled={pendingAction?.userId === user.id}
-              className="min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 min-h-[44px] w-full sm:w-auto rounded-xl border-input px-4 font-semibold text-sm text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
             >
               Recusar
             </Button>
@@ -170,9 +173,9 @@ export const PendingRequestsTab: React.FC<PendingRequestsTabProps> = ({
           if (!open && !isConfirming) setApproveTarget(null)
         }}
       >
-        <DialogContent className="rounded-2xl max-w-md">
+        <DialogContent className="max-w-md rounded-2xl p-6">
           <DialogHeader>
-            <DialogTitle className="font-heading font-semibold text-foreground">
+            <DialogTitle className="font-heading text-xl font-semibold text-foreground">
               Aprovar acesso
             </DialogTitle>
             <DialogDescription>
@@ -180,6 +183,12 @@ export const PendingRequestsTab: React.FC<PendingRequestsTabProps> = ({
               {approveTarget?.email}).
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-xl bg-muted/50 px-4 py-3">
+            <p className="text-sm font-semibold text-foreground truncate">
+              {approveTarget?.name || 'Sem nome'}
+            </p>
+            <p className="text-[13px] text-muted-foreground break-all">{approveTarget?.email}</p>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="nivel-acesso" className="text-xs font-semibold text-foreground/80">
               Nível de acesso
@@ -205,7 +214,7 @@ export const PendingRequestsTab: React.FC<PendingRequestsTabProps> = ({
               </SelectContent>
             </Select>
           </div>
-          <DialogFooter className="gap-2">
+          <DialogFooter className="gap-3">
             <Button
               type="button"
               variant="outline"
@@ -235,16 +244,19 @@ export const PendingRequestsTab: React.FC<PendingRequestsTabProps> = ({
           if (!open && !isConfirming) setRefuseTarget(null)
         }}
       >
-        <AlertDialogContent className="rounded-2xl max-w-md">
+        <AlertDialogContent className="max-w-md rounded-2xl p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-heading font-semibold text-foreground">
+            <div className="mb-3">
+              <DestructiveAlertIcon />
+            </div>
+            <AlertDialogTitle className="font-heading text-xl font-semibold text-foreground">
               Recusar solicitação
             </AlertDialogTitle>
             <AlertDialogDescription>
               Esta solicitação será excluída e a pessoa precisará se cadastrar novamente.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
+          <AlertDialogFooter className="gap-3">
             <AlertDialogCancel
               disabled={isConfirming}
               className="min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"

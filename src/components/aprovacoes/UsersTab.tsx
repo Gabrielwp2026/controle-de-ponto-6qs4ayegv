@@ -40,13 +40,15 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { usersAdminErrorMessage, type PendingAction } from '@/hooks/useUsersAdmin'
 import {
+  DestructiveAlertIcon,
   EmptyState,
+  InitialsAvatar,
   LoadErrorState,
   MembersSkeleton,
   RoleBadge,
   StatusBadge,
 } from '@/components/aprovacoes/UsersAdminShared'
-import type { Role, User, UserStatus } from '@/types'
+import type { Role, User } from '@/types'
 
 const SELF_ACTION_TOOLTIP = 'Você não pode alterar o próprio acesso'
 const PAGE_SIZE = 20
@@ -161,7 +163,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
               placeholder="Buscar por nome ou e-mail"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              className="pl-9 h-11 min-h-[44px] rounded-xl bg-muted/30 border-border text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 min-h-[44px] rounded-xl border-border bg-card pl-9 text-sm focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         </div>
@@ -177,7 +179,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                 setPage(1)
               }}
             >
-              <SelectTrigger className="w-full md:w-[140px] min-h-[44px] rounded-xl bg-muted/30 border-border text-sm focus-visible:ring-2 focus-visible:ring-ring">
+              <SelectTrigger className="h-11 min-h-[44px] w-full rounded-xl border-border bg-card text-sm focus-visible:ring-2 focus-visible:ring-ring md:w-[140px]">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -196,7 +198,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                 setPage(1)
               }}
             >
-              <SelectTrigger className="w-full md:w-[140px] min-h-[44px] rounded-xl bg-muted/30 border-border text-sm focus-visible:ring-2 focus-visible:ring-ring">
+              <SelectTrigger className="h-11 min-h-[44px] w-full rounded-xl border-border bg-card text-sm focus-visible:ring-2 focus-visible:ring-ring md:w-[140px]">
                 <SelectValue placeholder="Todos" />
               </SelectTrigger>
               <SelectContent>
@@ -218,33 +220,46 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       ) : (
         <>
           {/* Tabela (desktop) */}
-          <div className="hidden md:block rounded-2xl border border-border/70 bg-card shadow-xs overflow-hidden">
+          <div className="hidden md:block rounded-xl border border-border/70 bg-card shadow-xs overflow-hidden">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-xs font-semibold">Nome</TableHead>
-                  <TableHead className="text-xs font-semibold">E-mail</TableHead>
-                  <TableHead className="text-xs font-semibold">Nível</TableHead>
-                  <TableHead className="text-xs font-semibold">Status</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Ações</TableHead>
+                <TableRow className="hover:bg-transparent border-b border-border bg-muted">
+                  <TableHead className="h-12 px-4 text-left align-middle text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                    Nome
+                  </TableHead>
+                  <TableHead className="h-12 px-4 text-left align-middle text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                    E-mail
+                  </TableHead>
+                  <TableHead className="h-12 px-4 text-left align-middle text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                    Nível
+                  </TableHead>
+                  <TableHead className="h-12 px-4 text-left align-middle text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                    Status
+                  </TableHead>
+                  <TableHead className="h-12 px-4 text-right align-middle text-xs font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                    Ações
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {pageItems.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium text-foreground text-sm">
+                  <TableRow
+                    key={user.id}
+                    className="h-14 border-b border-border/70 transition-colors duration-150 hover:bg-muted/50"
+                  >
+                    <TableCell className="px-4 py-0 align-middle font-sans text-sm font-semibold text-foreground">
                       {user.name || 'Sem nome'}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm break-all">
+                    <TableCell className="px-4 py-0 align-middle text-sm text-muted-foreground break-all">
                       {user.email}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-4 py-0 align-middle">
                       <RoleBadge role={user.role} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-4 py-0 align-middle">
                       <StatusBadge status={user.status} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="px-4 py-0 text-right align-middle">
                       <UserRowActions
                         user={user}
                         isSelf={isSelf(user)}
@@ -276,14 +291,17 @@ export const UsersTab: React.FC<UsersTabProps> = ({
             {pageItems.map((user) => (
               <div
                 key={user.id}
-                className="rounded-2xl border border-border/70 bg-card p-4 shadow-xs"
+                className="rounded-xl border border-border/70 bg-card p-4 shadow-xs transition-colors duration-150 hover:border-primary/40"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-heading font-semibold text-sm text-foreground truncate">
-                      {user.name || 'Sem nome'}
-                    </p>
-                    <p className="text-sm text-muted-foreground break-all">{user.email}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <InitialsAvatar name={user.name || ''} />
+                    <div className="min-w-0">
+                      <p className="font-sans text-[15px] font-semibold text-foreground truncate">
+                        {user.name || 'Sem nome'}
+                      </p>
+                      <p className="text-[13px] text-muted-foreground break-all">{user.email}</p>
+                    </div>
                   </div>
                   <UserRowActions
                     user={user}
@@ -305,7 +323,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                     setDeactivateTarget={setDeactivateTarget}
                   />
                 </div>
-                <div className="flex gap-2 mt-3">
+                <div className="flex flex-wrap gap-2 mt-3">
                   <RoleBadge role={user.role} />
                   <StatusBadge status={user.status} />
                 </div>
@@ -365,7 +383,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
               Este usuário não poderá mais entrar no sistema.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
+          <AlertDialogFooter className="gap-3">
             <AlertDialogCancel
               disabled={isConfirming}
               className="min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"
@@ -402,6 +420,9 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       >
         <AlertDialogContent className="rounded-2xl max-w-md">
           <AlertDialogHeader>
+            <div className="mb-3">
+              <DestructiveAlertIcon />
+            </div>
             <AlertDialogTitle className="font-heading font-semibold text-foreground">
               Excluir usuário
             </AlertDialogTitle>
@@ -410,7 +431,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
               poderão ser afetados.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
+          <AlertDialogFooter className="gap-3">
             <AlertDialogCancel
               disabled={isConfirming}
               className="min-h-[44px] rounded-xl font-semibold text-sm focus-visible:ring-2 focus-visible:ring-ring"
