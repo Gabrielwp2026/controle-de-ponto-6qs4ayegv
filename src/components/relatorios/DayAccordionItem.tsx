@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, Calendar, ChevronDown, Edit3, Pencil } from 'lucide-react'
+import { AlertCircle, Calendar, ChevronDown, Edit3, FileSignature, Pencil } from 'lucide-react'
 
 import { PUNCH_TYPE_COLORS } from '@/components/punches/punchColors'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ export interface DayAccordionItemProps {
   onToggle: () => void
   highlightedPunchId: string | null
   onEditPunch: (punch: Punch, dayPunches: Punch[]) => void
+  onRequestManualPunch?: (dateKey: string) => void
 }
 
 export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
@@ -24,6 +25,7 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
   onToggle,
   highlightedPunchId,
   onEditPunch,
+  onRequestManualPunch,
 }) => {
   const dateFormatted = formatDateKeyLong(day.dateKey)
   const capitalizedDate = dateFormatted.charAt(0).toUpperCase() + dateFormatted.slice(1)
@@ -70,6 +72,7 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
             const timeStr = formatTimeInTz(punch.timestamp)
             const typeLabel = PUNCH_TYPE_LABELS[punch.type] ?? punch.type
             const isEdited = Boolean(punch.editedAt || punch.editReason)
+            const isManual = Boolean(punch.isManual)
             const isHighlighted = punch.id === highlightedPunchId
             const typeDotColor =
               PUNCH_TYPE_COLORS[punch.type as keyof typeof PUNCH_TYPE_COLORS]?.solid ??
@@ -96,6 +99,25 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
                   <span className="font-sans text-[13px] text-muted-foreground truncate">
                     {typeLabel}
                   </span>
+
+                  {isManual && (
+                    <TooltipProvider delayDuration={200}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex cursor-help items-center gap-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                            <FileSignature className="h-2.5 w-2.5" />
+                            <span>Manual</span>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs text-xs">
+                          <span>
+                            Lançada pela liderança. Motivo:{' '}
+                            {punch.manualReason ? punch.manualReason : '—'}
+                          </span>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -141,6 +163,20 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
                 A última batida deste dia não foi uma saída. O tempo final não foi estimado.
               </span>
             </p>
+          )}
+
+          {onRequestManualPunch && (
+            <div className="pt-1 flex justify-start">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onRequestManualPunch(day.dateKey)}
+                className="h-8 min-h-[32px] px-2.5 text-[12px] font-medium text-primary hover:text-primary hover:bg-primary/10 rounded-md"
+              >
+                + Lançar batida neste dia
+              </Button>
+            </div>
           )}
         </div>
       )}

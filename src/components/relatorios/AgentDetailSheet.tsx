@@ -2,7 +2,7 @@
 /// Exibe totais do período em cards e a lista de dias com batidas expansíveis.
 /// Permite à liderança editar marcações de qualquer dia.
 import React, { useState } from 'react'
-import { Calendar, Clock, Loader2, X } from 'lucide-react'
+import { Loader2, Plus, X } from 'lucide-react'
 
 import { InitialsAvatar } from '@/components/aprovacoes/UsersAdminShared'
 import { PUNCH_TYPE_COLORS } from '@/components/punches/punchColors'
@@ -15,11 +15,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { useManualPunch } from '@/hooks/useManualPunch'
 import { usePunchEdit } from '@/hooks/usePunchEdit'
 import { useToast } from '@/hooks/use-toast'
-import type { Punch, PunchType } from '@/types'
-import { formatDuration } from '@/utils/punches'
-import type { AgentReportRow } from '@/utils/reports'
+import type { Punch, PunchType, User } from '@/types'
+import { formatDuration, formatTimeInTz } from '@/utils/punches'
+import type { AgentDayReport, AgentReportRow } from '@/utils/reports'
+import { CreateManualPunchDialog } from './CreateManualPunchDialog'
 import { DayAccordionItem } from './DayAccordionItem'
 import { EditPunchDialog } from './EditPunchDialog'
 
@@ -54,10 +56,20 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
   const [editingPunch, setEditingPunch] = useState<Punch | null>(null)
   const [editingDayPunches, setEditingDayPunches] = useState<Punch[]>([])
   const [editDialogOpen, setEditDialogOpen] = useState(false)
+
+  // Estado para o diálogo de lançamento manual de batida
+  const [manualDialogOpen, setManualDialogOpen] = useState(false)
+  const [manualInitialDateKey, setManualInitialDateKey] = useState<string | null>(null)
+
   const [highlightedPunchId, setHighlightedPunchId] = useState<string | null>(null)
 
   const { toast } = useToast()
   const { state: editState, updatePunch, reset: resetEdit } = usePunchEdit()
+  const {
+    state: manualState,
+    createManualPunch: submitManualPunch,
+    reset: resetManual,
+  } = useManualPunch()
 
   // Limpa estados de expansão quando fecha ou troca de agente
   React.useEffect(() => {
@@ -65,10 +77,13 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
       setExpandedDays({})
       setEditingPunch(null)
       setEditDialogOpen(false)
+      setManualDialogOpen(false)
+      setManualInitialDateKey(null)
       setHighlightedPunchId(null)
       resetEdit()
+      resetManual()
     }
-  }, [open, row?.agent.id, resetEdit])
+  }, [open, row?.agent.id, resetEdit, resetManual])
 
   if (!row) {
     return null
@@ -87,6 +102,72 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
     setEditingDayPunches(dayPunches)
     setEditDialogOpen(true)
     resetEdit()
+  }
+
+  // Abrir diálogo de lançamento manual
+  const handleOpenManual = (initialDateKey?: string): void => {
+    setManualInitialDateKey(initialDateKey ?? null)
+    setManualDialogOpen(true)
+    resetManual()
+  }
+
+  // Submissão de lançamento manual
+  const handleSaveManual = async (params: {
+    userId: string
+    type: PunchType
+    dateKey: string
+    time: string
+    reason: string
+  }): Promise<void> => {
+    const punchId = await submitManualPunch(params)
+    if (punchId) {
+      // Garante que o dia da nova batida continue expandido
+      setExpandedDays((prev) => ({
+        ...prev,
+        [params.dateKey]: true,
+      }))
+
+      setManualDialogOpen(false)
+      setManualInitialDateKey(null)
+
+      // Toast de sucesso
+      toast({
+        title: 'Batida lançada.',
+      })
+
+      // Recalcula relatório via refetch
+      if (onPunchUpdated) {
+        await onPunchUpdated()
+      }
+
+      // Destaque sutil (fade) na nova linha por 2 segundos
+      setHighlightedPunchId(punchId)
+      setTimeout(() => {
+        setHighlightedPunchId(null)
+      }, 2000)
+    } else {
+      // Toast de erro
+      const errMsg =
+        manualState.status === 'error' && manualState.error
+          ? manualState.error
+          : 'Não foi possível lançar a batida. Tente novamente.'
+
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao lançar batida',
+        description: errMsg,
+        action: (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleSaveManual(params)}
+            className="text-xs h-8"
+          >
+            Tentar novamente
+          </Button>
+        ),
+      })
+    }
   }
 
   // Submissão da alteração de batida
@@ -170,16 +251,29 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 flex items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-[12px] font-medium text-muted-foreground font-sans">
-                Período: {periodLabel}
-              </span>
-              {isRefetching && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-primary animate-pulse font-medium">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>Atualizando dados...</span>
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-[12px] font-medium text-muted-foreground font-sans">
+                  Período: {periodLabel}
                 </span>
-              )}
+                {isRefetching && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-primary animate-pulse font-medium">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span>Atualizando dados...</span>
+                  </span>
+                )}
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleOpenManual()}
+                className="h-9 min-h-[36px] px-3 rounded-[10px] text-xs font-semibold gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Lançar batida esquecida</span>
+              </Button>
             </div>
 
             <SheetClose asChild>
@@ -321,6 +415,7 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
                         onToggle={() => toggleDay(day.dateKey)}
                         highlightedPunchId={highlightedPunchId}
                         onEditPunch={handleOpenEdit}
+                        onRequestManualPunch={(dateKey) => handleOpenManual(dateKey)}
                       />
                     )
                   })}
@@ -353,6 +448,25 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
         isSubmitting={editState.status === 'loading'}
         backendError={editState.status === 'error' ? editState.error : null}
         onSubmit={handleSaveEdit}
+      />
+
+      {/* Diálogo Lançar batida esquecida */}
+      <CreateManualPunchDialog
+        open={manualDialogOpen}
+        onOpenChange={(val) => {
+          setManualDialogOpen(val)
+          if (!val) {
+            setManualInitialDateKey(null)
+            resetManual()
+          }
+        }}
+        agent={row.agent}
+        startDateKey={startDateKey}
+        endDateKey={endDateKey}
+        initialDateKey={manualInitialDateKey}
+        isSubmitting={manualState.status === 'loading'}
+        backendError={manualState.status === 'error' ? manualState.error : null}
+        onSubmit={handleSaveManual}
       />
     </>
   )

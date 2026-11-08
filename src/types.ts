@@ -59,6 +59,9 @@ export interface Punch {
   originalType: string | null
   originalTimestamp: string | null
   editReason: string | null
+  isManual: boolean
+  manualBy: string | null
+  manualReason: string | null
 }
 
 /** Status de uma equipe. */

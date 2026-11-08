@@ -45,6 +45,13 @@ function toType(value: string): PunchType {
 }
 
 /** Converte um registro bruto do PocketBase no tipo Punch do app. */
+function readBoolean(record: RecordModel, key: string): boolean {
+  const value: unknown = record[key]
+  if (typeof value === 'boolean') return value
+  return false
+}
+
+/** Converte um registro bruto do PocketBase no tipo Punch do app. */
 export function toPunchModel(record: RecordModel): Punch {
   return {
     id: readString(record, 'id') ?? '',
@@ -57,6 +64,9 @@ export function toPunchModel(record: RecordModel): Punch {
     originalType: readString(record, 'originalType'),
     originalTimestamp: readString(record, 'originalTimestamp'),
     editReason: readString(record, 'editReason'),
+    isManual: readBoolean(record, 'isManual'),
+    manualBy: readString(record, 'manualBy'),
+    manualReason: readString(record, 'manualReason'),
   }
 }
 
@@ -197,5 +207,37 @@ export async function updatePunch(
     const message = backendMessage(error)
     if (message) throw new PunchesError('backend', message)
     throw mapPunchesError(error, UPDATE_FALLBACK_MESSAGE)
+  }
+}
+
+/**
+ * Cria uma batida manual para um agente específico chamando o endpoint
+ * customizado POST /backend/v1/punches/manual.
+ * Usado exclusivamente pela liderança no painel de relatórios.
+ * Retorna o punchId gerado pelo servidor.
+ */
+export async function createManualPunch(
+  userId: string,
+  type: PunchType,
+  dateKey: string,
+  time: string,
+  reason: string,
+): Promise<{ punchId: string }> {
+  try {
+    const res = await pb.send<{ punchId: string }>('/backend/v1/punches/manual', {
+      method: 'POST',
+      body: {
+        userId,
+        type,
+        dateKey,
+        time,
+        reason,
+      },
+    })
+    return res
+  } catch (error: unknown) {
+    const message = backendMessage(error)
+    if (message) throw new PunchesError('backend', message)
+    throw mapPunchesError(error, 'Não foi possível lançar a batida. Tente novamente.')
   }
 }

@@ -62,7 +62,7 @@ export const PunchNode: React.FC<{
         />
       </div>
 
-      {/* Bottom area: rótulo do tipo em pílula a 15% + texto na cor sólida + badge Editada se houver */}
+      {/* Bottom area: rótulo do tipo em pílula a 15% + texto na cor sólida + badge Editada / Manual se houver */}
       <div className="flex flex-col items-center gap-1 pt-2">
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-medium leading-normal tracking-tight shadow-none border border-transparent"
@@ -79,17 +79,34 @@ export const PunchNode: React.FC<{
           {label}
         </span>
 
-        {edited && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex cursor-help items-center rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                Editada
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>
-              Alterada pela liderança. Motivo: {punch.editReason ?? '—'}
-            </TooltipContent>
-          </Tooltip>
+        {(punch.isManual || edited) && (
+          <div className="flex flex-wrap items-center justify-center gap-1">
+            {punch.isManual && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex cursor-help items-center rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+                    Manual
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Lançada pela liderança. Motivo: {punch.manualReason ?? '—'}
+                </TooltipContent>
+              </Tooltip>
+            )}
+
+            {edited && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex cursor-help items-center rounded-full px-2 py-0.5 text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                    Editada
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Alterada pela liderança. Motivo: {punch.editReason ?? '—'}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         )}
       </div>
     </div>
