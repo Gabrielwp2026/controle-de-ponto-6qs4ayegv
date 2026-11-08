@@ -2,6 +2,7 @@
 /// /meu-ponto e depois por /calendario): nós da linha do tempo, resumo
 /// do dia e skeletons no formato do conteúdo.
 import React from 'react'
+import { UserCheck } from 'lucide-react'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -80,16 +81,22 @@ export const PunchNode: React.FC<{
         </span>
 
         {(punch.isManual || edited) && (
-          <div className="flex flex-wrap items-center justify-center gap-1">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
             {punch.isManual && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex cursor-help items-center rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
-                    Manual
+                  <span className="inline-flex cursor-help select-none items-center gap-1 rounded-full bg-accent/15 text-accent px-2 py-[3px] text-[11px] font-sans font-semibold">
+                    <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>Manual</span>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>
-                  Lançada pela liderança. Motivo: {punch.manualReason ?? '—'}
+                <TooltipContent side="top" className="max-w-xs text-xs p-2">
+                  <p className="font-semibold mb-0.5 text-accent">Lançamento manual</p>
+                  <p className="text-muted-foreground">
+                    {punch.manualReason || punch.editReason
+                      ? `Motivo: "${punch.manualReason || punch.editReason}"`
+                      : 'Batida inserida manualmente pela liderança.'}
+                  </p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -101,8 +108,13 @@ export const PunchNode: React.FC<{
                     Editada
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>
-                  Alterada pela liderança. Motivo: {punch.editReason ?? '—'}
+                <TooltipContent side="top" className="max-w-xs text-xs p-2">
+                  <p className="font-semibold mb-0.5 text-amber-700 dark:text-amber-300">
+                    Registro alterado pela liderança
+                  </p>
+                  {punch.editReason && (
+                    <p className="text-muted-foreground">Motivo: "{punch.editReason}"</p>
+                  )}
                 </TooltipContent>
               </Tooltip>
             )}

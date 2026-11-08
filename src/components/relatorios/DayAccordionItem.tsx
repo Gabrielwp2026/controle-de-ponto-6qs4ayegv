@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, Calendar, ChevronDown, Edit3, FileSignature, Pencil } from 'lucide-react'
+import { AlertCircle, Calendar, ChevronDown, Edit3, Pencil, Plus, UserCheck } from 'lucide-react'
 
 import { PUNCH_TYPE_COLORS } from '@/components/punches/punchColors'
 import { Button } from '@/components/ui/button'
@@ -80,11 +80,10 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
 
             return (
               <div
-                key={punch.id || index}
+                key={punch.id}
                 className={cn(
-                  'h-11 px-3 rounded-[8px] bg-background border border-border flex items-center justify-between gap-2.5 transition-all duration-500',
-                  isHighlighted &&
-                    'ring-2 ring-primary bg-primary/10 border-primary/40 shadow-sm animate-pulse',
+                  'group h-11 px-3 rounded-[8px] bg-background border border-border flex items-center justify-between gap-2.5 transition-colors duration-200',
+                  isHighlighted && 'bg-primary/10 transition-colors duration-[2000ms] ease-out',
                 )}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -100,62 +99,65 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
                     {typeLabel}
                   </span>
 
-                  {isManual && (
-                    <TooltipProvider delayDuration={200}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="inline-flex cursor-help items-center gap-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 px-2 py-0.5 text-[10px] font-semibold shrink-0">
-                            <FileSignature className="h-2.5 w-2.5" />
-                            <span>Manual</span>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs text-xs">
-                          <span>
-                            Lançada pela liderança. Motivo:{' '}
-                            {punch.manualReason ? punch.manualReason : '—'}
-                          </span>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
+                  {/* Badges lado a lado: Manual e Editada com 6px de gap */}
+                  <div className="inline-flex items-center gap-1.5 shrink-0">
+                    {isManual && (
+                      <TooltipProvider delayDuration={150}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex cursor-help select-none items-center gap-1 rounded-full bg-accent/15 text-accent px-2 py-[3px] text-[11px] font-sans font-semibold shrink-0">
+                              <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>Manual</span>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs text-xs p-2">
+                            <p className="font-semibold mb-0.5 text-accent">Lançamento manual</p>
+                            <p className="text-muted-foreground">
+                              {punch.manualReason || punch.editReason
+                                ? `Motivo: "${punch.manualReason || punch.editReason}"`
+                                : 'Batida inserida manualmente pela liderança.'}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+
+                    {isEdited && (
+                      <TooltipProvider delayDuration={200}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-semibold cursor-help shrink-0">
+                              <Edit3 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                              <span>Editada</span>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs text-xs">
+                            {punch.editReason ? (
+                              <span>Motivo: {punch.editReason}</span>
+                            ) : (
+                              <span>Batida ajustada pela liderança</span>
+                            )}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {isEdited && (
-                    <TooltipProvider delayDuration={200}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-semibold cursor-help shrink-0">
-                            <Edit3 className="h-2.5 w-2.5" />
-                            <span>Editada</span>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs text-xs">
-                          {punch.editReason ? (
-                            <span>Motivo: {punch.editReason}</span>
-                          ) : (
-                            <span>Batida ajustada pela liderança</span>
-                          )}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
-
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
                     onClick={() => onEditPunch(punch, day.punches)}
-                    className="h-8 w-8 min-h-[32px] min-w-[32px] sm:min-h-[36px] sm:min-w-[36px] rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-muted"
-                    aria-label="Editar batida"
+                    className="h-11 w-11 p-0 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0"
+                    aria-label={`Editar batida das ${timeStr}`}
                   >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
             )
           })}
-
           {day.isMissingExit && (
             <p className="pt-1 text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -164,20 +166,19 @@ export const DayAccordionItem: React.FC<DayAccordionItemProps> = ({
               </span>
             </p>
           )}
-
           {onRequestManualPunch && (
-            <div className="pt-1 flex justify-start">
+            <div className="pt-2 border-t border-border/40 flex justify-end">
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 onClick={() => onRequestManualPunch(day.dateKey)}
-                className="h-8 min-h-[32px] px-2.5 text-[12px] font-medium text-primary hover:text-primary hover:bg-primary/10 rounded-md"
+                className="h-11 min-h-[44px] px-3 rounded-[8px] font-sans font-semibold text-[13px] text-primary hover:text-primary hover:bg-transparent hover:underline gap-1.5 shrink-0"
               >
-                + Lançar batida neste dia
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Lançar batida neste dia</span>
               </Button>
             </div>
-          )}
+          )}{' '}
         </div>
       )}
     </div>

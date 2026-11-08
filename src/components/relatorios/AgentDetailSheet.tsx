@@ -251,7 +251,7 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-[12px] font-medium text-muted-foreground font-sans">
                   Período: {periodLabel}
@@ -267,11 +267,10 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => handleOpenManual()}
-                className="h-9 min-h-[36px] px-3 rounded-[10px] text-xs font-semibold gap-1.5 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary shrink-0"
+                className="w-full sm:w-auto h-[44px] px-4 rounded-[12px] text-[13px] font-semibold gap-2 border border-primary/40 text-primary hover:bg-primary/[0.08] hover:text-primary shrink-0 transition-colors"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Lançar batida esquecida</span>
               </Button>
             </div>
