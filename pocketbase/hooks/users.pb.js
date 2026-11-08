@@ -8,6 +8,22 @@
 // ---------------------------------------------------------------------------
 onRecordCreateRequest((e) => {
   try {
+    // Detectar se a requisição foi autenticada como superusuário do painel
+    var isSuperuser = false
+    if (typeof e.hasSuperuserAuth === 'function') {
+      isSuperuser = !!e.hasSuperuserAuth()
+    } else {
+      var reqAuth = e.requestInfo && e.requestInfo() ? e.requestInfo().auth : null
+      if (reqAuth && typeof reqAuth.collection === 'function' && reqAuth.collection()) {
+        isSuperuser = reqAuth.collection().name === '_superusers'
+      }
+    }
+
+    if (isSuperuser) {
+      e.next()
+      return
+    }
+
     var record = e.record
 
     // Armazenar o e-mail em minúsculas
@@ -62,6 +78,22 @@ onRecordAuthRequest((e) => {
 // ---------------------------------------------------------------------------
 onRecordUpdateRequest((e) => {
   try {
+    // Detectar se a requisição foi autenticada como superusuário do painel
+    var isSuperuser = false
+    if (typeof e.hasSuperuserAuth === 'function') {
+      isSuperuser = !!e.hasSuperuserAuth()
+    } else {
+      var reqAuth = e.requestInfo && e.requestInfo() ? e.requestInfo().auth : null
+      if (reqAuth && typeof reqAuth.collection === 'function' && reqAuth.collection()) {
+        isSuperuser = reqAuth.collection().name === '_superusers'
+      }
+    }
+
+    if (isSuperuser) {
+      e.next()
+      return
+    }
+
     var record = e.record
     var info = e.requestInfo()
     var auth = info ? info.auth : null
