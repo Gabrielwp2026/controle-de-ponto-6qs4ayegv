@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { Loader2, Search, Users } from 'lucide-react'
+import { AlertCircle, Loader2, Search, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Team, User } from '@/types'
 
@@ -28,7 +28,7 @@ export interface ManageMembersProps {
   onOpenChange: (open: boolean) => void
   activeAgents: User[]
   otherTeamsByAgent: Record<string, string[]>
-  onSave: (teamId: string, memberIds: string[]) => Promise<void>
+  onSave: (teamId: string, memberIds: string[]) => Promise<boolean | void>
 }
 
 function getInitials(name: string): string {
@@ -108,12 +108,30 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
     setSelectedIds([])
   }
 
+  // Conta quantos agentes atualmente marcados pertencem a outras equipes (excluindo a equipe atual)
+  const movedAgentsCount = useMemo(() => {
+    let count = 0
+    for (const agentId of selectedIds) {
+      const rawOther = otherTeamsByAgent[agentId] ?? []
+      const otherTeams = rawOther.filter((name) => name !== team?.name)
+      if (otherTeams.length > 0) {
+        count += 1
+      }
+    }
+    return count
+  }, [selectedIds, otherTeamsByAgent, team?.name])
+
   const handleSave = async (): Promise<void> => {
     if (!team) return
     setSaving(true)
     try {
-      await onSave(team.id, selectedIds)
-      onOpenChange(false)
+      const result = await onSave(team.id, selectedIds)
+      // Se onSave retornar false, indica que houve erro e o diálogo não deve fechar
+      if (result !== false) {
+        onOpenChange(false)
+      }
+    } catch {
+      // Se onSave rejeitar, o diálogo permanece aberto
     } finally {
       setSaving(false)
     }
@@ -144,7 +162,7 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
             type="button"
             className="text-[13px] font-medium text-primary hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed transition-colors"
             onClick={handleSelectAllFiltered}
-            disabled={filteredAgents.length === 0}
+            disabled={saving || filteredAgents.length === 0}
           >
             Selecionar todos
           </button>
@@ -152,7 +170,7 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
             type="button"
             className="text-[13px] font-medium text-primary hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed transition-colors"
             onClick={handleClearSelection}
-            disabled={selectedIds.length === 0}
+            disabled={saving || selectedIds.length === 0}
           >
             Limpar seleção
           </button>
@@ -184,8 +202,9 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
                     key={agent.id}
                     htmlFor={`agent-check-${agent.id}`}
                     className={cn(
-                      'group flex items-center gap-3 px-4 h-16 border-b border-border last:border-b-0 cursor-pointer select-none transition-colors hover:bg-muted/50',
+                      'group flex items-center gap-3 px-4 h-16 border-b border-border last:border-b-0 select-none transition-colors hover:bg-muted/50',
                       isChecked ? 'bg-primary/[0.06]' : 'bg-transparent',
+                      saving ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                     )}
                   >
                     {/* 24px checkbox */}
@@ -193,7 +212,10 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
                       <Checkbox
                         id={`agent-check-${agent.id}`}
                         checked={isChecked}
-                        onCheckedChange={() => handleToggle(agent.id)}
+                        disabled={saving}
+                        onCheckedChange={() => {
+                          if (!saving) handleToggle(agent.id)
+                        }}
                         className="h-5 w-5 rounded-[6px]"
                       />
                     </div>
@@ -203,7 +225,7 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
                       {getInitials(agent.name)}
                     </div>
 
-                    {/* Nome Inter 600 14px, e-mail 13px muted-foreground, Badge Também em 11px */}
+                    {/* Nome Inter 600 14px, e-mail 13px muted-foreground, Badge informativo */}
                     <div className="min-w-0 flex-1 flex flex-col justify-center">
                       <span className="font-sans font-semibold text-sm text-foreground truncate leading-snug">
                         {agent.name}
@@ -212,11 +234,16 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
                         <span className="text-[13px] text-muted-foreground truncate leading-tight">
                           {agent.email}
                         </span>
-                        {otherTeams.length > 0 && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-normal leading-none bg-muted text-muted-foreground shrink-0">
-                            Também em: {otherTeams.join(', ')}
-                          </span>
-                        )}
+                        {otherTeams.length > 0 &&
+                          (isChecked ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium leading-none bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0">
+                              Será movido de: {otherTeams.join(', ')}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-normal leading-none bg-muted text-muted-foreground shrink-0">
+                              Também em: {otherTeams.join(', ')}
+                            </span>
+                          ))}
                       </div>
                     </div>
                   </label>
@@ -230,25 +257,42 @@ export const ManageMembersDialog: React.FC<ManageMembersProps> = ({
   )
 
   const footerButtons = (
-    <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 w-full">
-      <Button
-        type="button"
-        variant="outline"
-        disabled={saving}
-        className="h-11 rounded-[12px] border-border font-semibold text-sm px-5"
-        onClick={() => onOpenChange(false)}
-      >
-        Cancelar
-      </Button>
-      <Button
-        type="button"
-        disabled={saving || !hasChanges}
-        className="h-11 rounded-[12px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm px-5 shadow-sm"
-        onClick={() => void handleSave()}
-      >
-        {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        Salvar membros
-      </Button>
+    <div className="flex flex-col gap-3 w-full">
+      {/* Aviso informativo quando pelo menos um agente marcado pertence a outra equipe */}
+      {movedAgentsCount > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-[10px] bg-amber-500/10 border border-amber-500/20 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-300"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+          <p className="font-sans leading-relaxed">
+            {movedAgentsCount === 1
+              ? '1 agente será movido de outra equipe e deixará de fazer parte dela.'
+              : `${movedAgentsCount} agentes serão movidos de outras equipes e deixarão de fazer parte delas.`}
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3 w-full">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={saving}
+          className="h-11 rounded-[12px] border-border font-semibold text-sm px-5"
+          onClick={() => onOpenChange(false)}
+        >
+          Cancelar
+        </Button>
+        <Button
+          type="button"
+          disabled={saving || !hasChanges}
+          className="h-11 rounded-[12px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm px-5 shadow-sm"
+          onClick={() => void handleSave()}
+        >
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Salvar membros
+        </Button>
+      </div>
     </div>
   )
 

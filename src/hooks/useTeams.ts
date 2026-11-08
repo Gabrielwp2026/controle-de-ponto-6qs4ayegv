@@ -12,9 +12,10 @@ import {
   listAllTeams,
   listLeaderTeams,
   renameTeam as renameTeamService,
+  setTeamMembers as setTeamMembersService,
+  SetTeamMembersResult,
   TeamsError,
   toTeamModel,
-  updateTeamMembers as updateTeamMembersService,
   updateTeamStatus as updateTeamStatusService,
 } from '@/services/teams'
 import type { Team, User } from '@/types'
@@ -41,7 +42,7 @@ export interface UseTeamsReturn {
   refresh: () => void
   createTeam: (name: string) => Promise<Team>
   renameTeam: (teamId: string, name: string) => Promise<Team>
-  saveMembers: (teamId: string, memberIds: string[]) => Promise<Team>
+  saveMembers: (teamId: string, memberIds: string[]) => Promise<SetTeamMembersResult>
   approveTeam: (teamId: string) => Promise<Team>
   reopenTeam: (teamId: string) => Promise<Team>
   deleteTeam: (teamId: string) => Promise<void>
@@ -187,16 +188,44 @@ export function useTeams(leaderId: string | undefined): UseTeamsReturn {
     return updated
   }, [])
 
-  const saveMembers = useCallback(async (teamId: string, memberIds: string[]): Promise<Team> => {
-    const updated = await updateTeamMembersService(teamId, memberIds)
-    setTeams((prev) =>
-      prev.map((t) => (t.id === teamId ? updated : t)).sort((a, b) => a.name.localeCompare(b.name)),
-    )
-    setAllTeams((prev) =>
-      prev.map((t) => (t.id === teamId ? updated : t)).sort((a, b) => a.name.localeCompare(b.name)),
-    )
-    return updated
-  }, [])
+  const saveMembers = useCallback(
+    async (teamId: string, memberIds: string[]): Promise<SetTeamMembersResult> => {
+      const result = await setTeamMembersService(teamId, memberIds)
+
+      // Atualiza o estado local imediatamente com base no conjunto final de membros:
+      // 1. A equipe alvo passa a ter exatamente memberIds
+      // 2. Outras equipes têm os memberIds selecionados removidos de sua lista de members
+      const newMemberIdsSet = new Set(memberIds)
+
+      setTeams((prev) =>
+        prev
+          .map((t) => {
+            if (t.id === teamId) {
+              return { ...t, members: memberIds }
+            }
+            // Remove da equipe local se tiver agentes que foram movidos
+            const filtered = t.members.filter((m) => !newMemberIdsSet.has(m))
+            return filtered.length === t.members.length ? t : { ...t, members: filtered }
+          })
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      )
+
+      setAllTeams((prev) =>
+        prev
+          .map((t) => {
+            if (t.id === teamId) {
+              return { ...t, members: memberIds }
+            }
+            const filtered = t.members.filter((m) => !newMemberIdsSet.has(m))
+            return filtered.length === t.members.length ? t : { ...t, members: filtered }
+          })
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      )
+
+      return result
+    },
+    [],
+  )
 
   const approveTeam = useCallback(async (teamId: string): Promise<Team> => {
     const updated = await updateTeamStatusService(teamId, 'aprovada')

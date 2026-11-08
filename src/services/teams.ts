@@ -24,6 +24,17 @@ export class TeamsError extends Error {
   }
 }
 
+export interface MovedAgentInfo {
+  agentId: string
+  agentName: string
+  fromTeamName: string
+}
+
+export interface SetTeamMembersResult {
+  movedCount: number
+  moved: MovedAgentInfo[]
+}
+
 function readString(record: RecordModel, key: string): string {
   const value: unknown = record[key]
   return typeof value === 'string' ? value : ''
@@ -180,7 +191,7 @@ export async function renameTeam(teamId: string, name: string): Promise<Team> {
 }
 
 /**
- * Atualiza a lista de membros de uma equipe.
+ * Atualiza a lista de membros de uma equipe diretamente na coleção (legado).
  */
 export async function updateTeamMembers(teamId: string, memberIds: string[]): Promise<Team> {
   try {
@@ -188,6 +199,70 @@ export async function updateTeamMembers(teamId: string, memberIds: string[]): Pr
       members: memberIds,
     })
     return toTeamModel(record)
+  } catch (error: unknown) {
+    throw mapTeamsError(error, ACTION_FALLBACK_MESSAGE)
+  }
+}
+
+interface RawMovedAgent {
+  id?: unknown
+  name?: unknown
+  teamName?: unknown
+  agentId?: unknown
+  agentName?: unknown
+  fromTeamName?: unknown
+}
+
+interface RawSetTeamMembersResponse {
+  movedCount?: unknown
+  moved?: unknown
+}
+
+/**
+ * Define os membros de uma equipe via endpoint customizado /backend/v1/teams/set-members.
+ * Remove automaticamente os agentes de outras equipes e retorna os agentes transferidos.
+ */
+export async function setTeamMembers(
+  teamId: string,
+  memberIds: string[],
+): Promise<SetTeamMembersResult> {
+  try {
+    const response = await pb.send<RawSetTeamMembersResponse>('/backend/v1/teams/set-members', {
+      method: 'POST',
+      body: {
+        teamId,
+        memberIds,
+      },
+    })
+
+    const rawMoved = Array.isArray(response?.moved) ? (response.moved as RawMovedAgent[]) : []
+    const moved: MovedAgentInfo[] = rawMoved.map((item) => ({
+      agentId:
+        typeof item.agentId === 'string'
+          ? item.agentId
+          : typeof item.id === 'string'
+            ? item.id
+            : '',
+      agentName:
+        typeof item.agentName === 'string'
+          ? item.agentName
+          : typeof item.name === 'string'
+            ? item.name
+            : '',
+      fromTeamName:
+        typeof item.fromTeamName === 'string'
+          ? item.fromTeamName
+          : typeof item.teamName === 'string'
+            ? item.teamName
+            : '',
+    }))
+
+    const movedCount = typeof response?.movedCount === 'number' ? response.movedCount : moved.length
+
+    return {
+      movedCount,
+      moved,
+    }
   } catch (error: unknown) {
     throw mapTeamsError(error, ACTION_FALLBACK_MESSAGE)
   }

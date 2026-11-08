@@ -85,10 +85,19 @@ const MinhaEquipe: React.FC = () => {
   }
 
   // 3. Salvar membros
-  const handleSaveMembers = async (teamId: string, memberIds: string[]): Promise<void> => {
+  const handleSaveMembers = async (teamId: string, memberIds: string[]): Promise<boolean> => {
     try {
-      await saveMembers(teamId, memberIds)
-      toast.success('Membros atualizados.')
+      const result = await saveMembers(teamId, memberIds)
+      if (result.movedCount > 0) {
+        const movedText =
+          result.movedCount === 1
+            ? '1 agente movido de outra equipe.'
+            : `${result.movedCount} agentes movidos de outras equipes.`
+        toast.success(`Membros atualizados. ${movedText}`)
+      } else {
+        toast.success('Membros atualizados.')
+      }
+      return true
     } catch (error: unknown) {
       const msg = teamsErrorMessage(error)
       toast.error(msg, {
@@ -99,7 +108,7 @@ const MinhaEquipe: React.FC = () => {
           },
         },
       })
-      throw error
+      return false
     }
   }
 
