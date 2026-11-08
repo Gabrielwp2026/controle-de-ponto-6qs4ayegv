@@ -71,7 +71,7 @@ export const Relatorios: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
 
   // Detalhe do agente selecionado
-  const [selectedRow, setSelectedRow] = useState<AgentReportRow | null>(null)
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
 
   // Estado de exportação CSV
@@ -166,10 +166,23 @@ export const Relatorios: React.FC = () => {
     })
   }, [reportState.data, sortField, sortOrder])
 
+  // Linha atual do agente selecionado (mantida sincronizada após refetch)
+  const currentSelectedRow = useMemo(() => {
+    if (!selectedAgentId || !reportState.data) return null
+    return reportState.data.rows.find((r) => r.agent.id === selectedAgentId) ?? null
+  }, [selectedAgentId, reportState.data])
+
   // Abrir detalhe do agente
   const handleSelectRow = (row: AgentReportRow): void => {
-    setSelectedRow(row)
+    setSelectedAgentId(row.agent.id)
     setSheetOpen(true)
+  }
+
+  const handleSheetOpenChange = (open: boolean): void => {
+    setSheetOpen(open)
+    if (!open) {
+      setSelectedAgentId(null)
+    }
   }
 
   // Exportação de CSV (Resumo ou Detalhado)
@@ -423,9 +436,11 @@ export const Relatorios: React.FC = () => {
 
       {/* Sheet de Detalhe do Agente */}
       <AgentDetailSheet
-        row={selectedRow}
+        row={currentSelectedRow}
         open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        onOpenChange={handleSheetOpenChange}
+        onPunchUpdated={() => refetch()}
+        isRefetching={reportState.status === 'loading'}
         startDateKey={reportState.data?.startDateKey ?? startDate}
         endDateKey={reportState.data?.endDateKey ?? endDate}
       />

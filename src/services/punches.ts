@@ -10,6 +10,7 @@ const PUNCHES_COLLECTION = 'punches'
 
 const LIST_FALLBACK_MESSAGE = 'Não foi possível carregar as batidas. Tente novamente.'
 const CREATE_FALLBACK_MESSAGE = 'Não foi possível registrar a batida. Tente novamente.'
+const UPDATE_FALLBACK_MESSAGE = 'Não foi possível alterar a marcação. Tente novamente.'
 const NETWORK_MESSAGE = 'Não foi possível conectar. Tente novamente.'
 
 const PUNCH_TYPES: readonly string[] = [
@@ -171,5 +172,30 @@ export async function createPunch(type: PunchType): Promise<Punch> {
     const message = backendMessage(error)
     if (message) throw new PunchesError('backend', message)
     throw mapPunchesError(error, CREATE_FALLBACK_MESSAGE)
+  }
+}
+
+/**
+ * Atualiza SOMENTE os campos type, timestamp e editReason de uma batida existente.
+ * Usado exclusivamente pela liderança no painel de relatórios.
+ * Retorna o registro convertido para o tipo Punch do app.
+ */
+export async function updatePunch(
+  punchId: string,
+  type: PunchType,
+  timestampIso: string,
+  editReason: string,
+): Promise<Punch> {
+  try {
+    const record = await pb.collection(PUNCHES_COLLECTION).update(punchId, {
+      type,
+      timestamp: timestampIso,
+      editReason,
+    })
+    return toPunchModel(record)
+  } catch (error: unknown) {
+    const message = backendMessage(error)
+    if (message) throw new PunchesError('backend', message)
+    throw mapPunchesError(error, UPDATE_FALLBACK_MESSAGE)
   }
 }
