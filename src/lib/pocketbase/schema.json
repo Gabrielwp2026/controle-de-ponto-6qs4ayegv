@@ -1,21 +1,21 @@
 {
-  "generatedAt": "2026-11-08T13:32:28.311Z",
+  "generatedAt": "2026-11-08T13:45:10.034Z",
   "collections": [
     {
       "name": "users",
       "type": "auth",
       "apiRules": {
-        "list": "id = @request.auth.id",
-        "view": "id = @request.auth.id",
+        "list": "id = @request.auth.id || (@request.auth.role = 'lideranca' && @request.auth.status = 'ativo')",
+        "view": "id = @request.auth.id || (@request.auth.role = 'lideranca' && @request.auth.status = 'ativo')",
         "create": "",
-        "update": "id = @request.auth.id",
-        "delete": "id = @request.auth.id"
+        "update": "id = @request.auth.id || (@request.auth.role = 'lideranca' && @request.auth.status = 'ativo')",
+        "delete": "@request.auth.role = 'lideranca' && @request.auth.status = 'ativo'"
       },
       "fields": [
         {
           "name": "name",
           "type": "text",
-          "required": false,
+          "required": true,
           "system": false
         },
         {
@@ -37,6 +37,27 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "role",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["usuario", "lideranca"]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pendente", "ativo", "inativo"]
+        },
+        {
+          "name": "createdAt",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
         }
       ],
       "indexes": [
