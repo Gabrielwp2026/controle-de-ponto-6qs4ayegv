@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-08T14:14:27.743Z",
+  "generatedAt": "2026-11-08T14:33:39.649Z",
   "collections": [
     {
       "name": "users",
@@ -58,6 +58,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "mustChangePassword",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
