@@ -2,7 +2,7 @@
 /// /meu-ponto e depois por /calendario): nós da linha do tempo, resumo
 /// do dia e skeletons no formato do conteúdo.
 import React from 'react'
-import { UserCheck } from 'lucide-react'
+import { AlertCircle, Check, UserCheck } from 'lucide-react'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,12 +19,6 @@ export const PunchNode: React.FC<{
   pausePhase?: 'inicio' | 'retorno' | null
 }> = ({ punch, isLatest, pausePhase }) => {
   const baseLabel = PUNCH_TYPE_LABELS[punch.type]
-  const label =
-    pausePhase === 'inicio'
-      ? `${baseLabel} · Início`
-      : pausePhase === 'retorno'
-        ? `${baseLabel} · Retorno`
-        : baseLabel
   const edited = punch.editedBy !== null
   const themeClass = `punch-theme-${punch.type}`
 
@@ -73,7 +67,7 @@ export const PunchNode: React.FC<{
       {/* Bottom area: rótulo do tipo em pílula a 15% + texto na cor sólida + badge Editada / Manual se houver */}
       <div className="flex flex-col items-center gap-1 pt-2">
         <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-medium leading-normal tracking-tight shadow-none border border-transparent"
+          className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-medium leading-normal tracking-tight shadow-none border border-transparent"
           style={{
             backgroundColor: 'var(--punch-bg)',
             color: 'var(--punch-solid)',
@@ -84,7 +78,28 @@ export const PunchNode: React.FC<{
             style={{ backgroundColor: 'var(--punch-solid)' }}
             aria-hidden="true"
           />
-          {label}
+          <span>{baseLabel}</span>
+          {pausePhase === 'inicio' && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-muted-foreground select-none" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-[12px] font-semibold" style={{ color: 'var(--punch-solid)' }}>
+                Início
+              </span>
+            </span>
+          )}
+          {pausePhase === 'retorno' && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-muted-foreground select-none" aria-hidden="true">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-muted-foreground">
+                <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                <span>Retorno</span>
+              </span>
+            </span>
+          )}
         </span>
 
         {(punch.isManual || edited) && (
@@ -231,8 +246,9 @@ export const TypeSummaryCard: React.FC<{
         {formatDuration(seconds)}
       </p>
       {semRetorno && (
-        <p className="mt-1 text-[12px] text-muted-foreground leading-tight">
-          Sem retorno registrado
+        <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-amber-700 dark:text-amber-400 leading-tight">
+          <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>Sem retorno registrado</span>
         </p>
       )}
     </div>

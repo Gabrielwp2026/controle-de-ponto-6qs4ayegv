@@ -124,28 +124,38 @@ const RegisterPunchSection: React.FC<{
           O horário é registrado automaticamente pelo servidor.
         </p>
 
-        {activeOpenPauses.length > 0 && (
-          <div className="mt-4 space-y-2">
-            {activeOpenPauses.map((pause) => (
-              <div
-                key={`${pause.type}-${pause.startedAt}`}
-                role="status"
-                className="flex items-center gap-2.5 rounded-[12px] bg-primary/[0.08] px-4 py-3 text-[13px] text-foreground border border-primary/15"
-              >
-                <Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span className="leading-snug">
-                  Você está em pausa: <strong>{PUNCH_TYPE_LABELS[pause.type]}</strong> desde{' '}
-                  <span className="tabular-nums font-semibold">
-                    {formatTimeInTz(pause.startedAt)}
-                  </span>
-                  . Registre {PUNCH_TYPE_LABELS[pause.type]} novamente para retornar.
-                </span>
+        <div
+          className={cn(
+            'grid transition-all duration-150 ease-out',
+            activeOpenPauses.length > 0
+              ? 'grid-rows-[1fr] opacity-100 mb-4'
+              : 'grid-rows-[0fr] opacity-0 pointer-events-none mb-0',
+          )}
+          aria-hidden={activeOpenPauses.length === 0}
+        >
+          <div className="overflow-hidden">
+            <div
+              role="status"
+              className="mt-4 flex w-full items-start gap-2.5 rounded-[12px] bg-primary/[0.08] px-4 py-3 text-[13px] text-foreground border border-primary/20"
+            >
+              <Clock className="h-4 w-4 shrink-0 text-primary mt-0.5" aria-hidden="true" />
+              <div className="flex-1 space-y-1.5 min-w-0">
+                {activeOpenPauses.map((pause) => (
+                  <div key={`${pause.type}-${pause.startedAt}`} className="leading-snug">
+                    Você está em pausa:{' '}
+                    <strong className="font-semibold">{PUNCH_TYPE_LABELS[pause.type]}</strong> desde{' '}
+                    <span className="tabular-nums font-semibold">
+                      {formatTimeInTz(pause.startedAt)}
+                    </span>
+                    . Registre {PUNCH_TYPE_LABELS[pause.type]} novamente para retornar.
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
-        )}
+        </div>
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1.5 flex-1">
             <Label htmlFor="tipo-batida" className="text-xs font-semibold text-foreground/80">
               Tipo de batida
