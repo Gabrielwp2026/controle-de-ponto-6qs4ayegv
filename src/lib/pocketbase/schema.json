@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-08T14:38:12.773Z",
+  "generatedAt": "2026-11-08T15:00:12.405Z",
   "collections": [
     {
       "name": "users",
@@ -70,6 +70,158 @@
         "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
         "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
       ]
+    },
+    {
+      "name": "punches",
+      "type": "base",
+      "apiRules": {
+        "list": "userId = @request.auth.id || (@request.auth.role = 'lideranca' && @request.auth.status = 'ativo')",
+        "view": "userId = @request.auth.id || (@request.auth.role = 'lideranca' && @request.auth.status = 'ativo')",
+        "create": "@request.auth.role = 'usuario' && @request.auth.status = 'ativo'",
+        "update": "@request.auth.role = 'lideranca' && @request.auth.status = 'ativo'",
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "userId",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "entrada",
+            "saida",
+            "pausa_cafe",
+            "ajuda_administrativa",
+            "pessoal",
+            "almoco",
+            "pausa_bh_plus"
+          ]
+        },
+        {
+          "name": "timestamp",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dateKey",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "editedBy",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "editedAt",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "originalType",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "originalTimestamp",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "editReason",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "createdAt",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_punches_user_datekey ON punches (userId, dateKey)",
+        "CREATE INDEX idx_punches_datekey ON punches (dateKey)",
+        "CREATE INDEX idx_punches_timestamp ON punches (timestamp)"
+      ]
+    },
+    {
+      "name": "teams",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.role = 'lideranca' && @request.auth.status = 'ativo'",
+        "view": "@request.auth.role = 'lideranca' && @request.auth.status = 'ativo'",
+        "create": "@request.auth.role = 'lideranca' && @request.auth.status = 'ativo'",
+        "update": "leader = @request.auth.id && @request.auth.role = 'lideranca' && @request.auth.status = 'ativo'",
+        "delete": "leader = @request.auth.id && @request.auth.role = 'lideranca' && @request.auth.status = 'ativo'"
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "leader",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "members",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["rascunho", "aprovada"]
+        },
+        {
+          "name": "createdAt",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_teams_leader ON teams (leader)"]
     }
   ]
 }
