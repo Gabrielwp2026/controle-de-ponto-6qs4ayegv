@@ -119,8 +119,9 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
     time: string
     reason: string
   }): Promise<void> => {
-    const punchId = await submitManualPunch(params)
-    if (punchId) {
+    const result = await submitManualPunch(params)
+    if (result.ok) {
+      const punchId = result.punchId
       // Garante que o dia da nova batida continue expandido
       setExpandedDays((prev) => ({
         ...prev,
@@ -146,11 +147,8 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
         setHighlightedPunchId(null)
       }, 2000)
     } else {
-      // Toast de erro
-      const errMsg =
-        manualState.status === 'error' && manualState.error
-          ? manualState.error
-          : 'Não foi possível lançar a batida. Tente novamente.'
+      // Toast de erro (mensagem real do backend, retornada pela chamada)
+      const errMsg: string = result.error || 'Não foi possível lançar a batida. Tente novamente.'
 
       toast({
         variant: 'destructive',
@@ -177,8 +175,9 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
     timestampIso: string
     editReason: string
   }): Promise<void> => {
-    const updated = await updatePunch(params)
-    if (updated) {
+    const result = await updatePunch(params)
+    if (result.ok) {
+      const updated = result.punch
       setEditDialogOpen(false)
       setEditingPunch(null)
 
@@ -199,11 +198,8 @@ export const AgentDetailSheet: React.FC<AgentDetailSheetProps> = ({
         await onPunchUpdated()
       }
     } else {
-      // Toast de erro com retry
-      const errMsg =
-        editState.status === 'error' && editState.error
-          ? editState.error
-          : 'Não foi possível alterar a marcação. Tente novamente.'
+      // Toast de erro com retry (mensagem real do backend, retornada pela chamada)
+      const errMsg: string = result.error || 'Não foi possível alterar a marcação. Tente novamente.'
 
       toast({
         variant: 'destructive',

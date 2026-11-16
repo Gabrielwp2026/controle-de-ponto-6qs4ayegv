@@ -173,8 +173,8 @@ routerAdd('POST', '/backend/v1/punches/manual', (e) => {
     // Regra 10: Se já existe batida do mesmo usuário alvo com exatamente este
     //           timestamp, 409
     // -------------------------------------------------------------------------
-    // Busca registros do usuário na mesma dataKey para comparação precisa
-    // findRecordsByFilter(collectionName, filter, sort, limit, offset)
+    // Busca registros do usuário na mesma dateKey para comparação precisa.
+    // ATENÇÃO: types.DateTime no JSVM não possui getTime() — usar unix().
     var existingPunches = []
     try {
       var filterStr =
@@ -190,10 +190,9 @@ routerAdd('POST', '/backend/v1/punches/manual', (e) => {
 
     for (var i = 0; i < existingPunches.length; i++) {
       var p = existingPunches[i]
-      var dt = p.getDateTime('timestamp')
-      var dtMs = dt ? dt.getTime() : 0
-      // Compara em segundos (ou milissegundos)
-      if (Math.floor(dtMs / 1000) === Math.floor(punchUtcMs / 1000)) {
+      // types.DateTime não possui getTime() no JSVM: usar unix() (segundos)
+      var dtUnix = p.getDateTime('timestamp').unix()
+      if (dtUnix === Math.floor(punchUtcMs / 1000)) {
         throw new ConflictError('Já existe uma batida deste agente neste horário.')
       }
     }

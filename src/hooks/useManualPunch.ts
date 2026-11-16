@@ -19,9 +19,20 @@ export interface CreateManualPunchParams {
   reason: string
 }
 
+/**
+ * Resultado imediato da chamada (o state do React só atualiza no próximo
+ * render, então o handler precisa do resultado direto para exibir o erro
+ * exato do backend no toast).
+ */
+export interface ManualPunchResult {
+  ok: boolean
+  punchId: string
+  error: string
+}
+
 export interface UseManualPunchReturn {
   state: ManualPunchState
-  createManualPunch: (params: CreateManualPunchParams) => Promise<string | null>
+  createManualPunch: (params: CreateManualPunchParams) => Promise<ManualPunchResult>
   reset: () => void
 }
 
@@ -41,7 +52,7 @@ export function useManualPunch(): UseManualPunchReturn {
   }, [])
 
   const createManualPunch = useCallback(
-    async (params: CreateManualPunchParams): Promise<string | null> => {
+    async (params: CreateManualPunchParams): Promise<ManualPunchResult> => {
       setState({
         status: 'loading',
         punchId: null,
@@ -63,7 +74,7 @@ export function useManualPunch(): UseManualPunchReturn {
           error: null,
         })
 
-        return result.punchId
+        return { ok: true, punchId: result.punchId, error: '' }
       } catch (err: unknown) {
         const message =
           err instanceof PunchesError
@@ -78,7 +89,7 @@ export function useManualPunch(): UseManualPunchReturn {
           error: message,
         })
 
-        return null
+        return { ok: false, punchId: '', error: message }
       }
     },
     [],

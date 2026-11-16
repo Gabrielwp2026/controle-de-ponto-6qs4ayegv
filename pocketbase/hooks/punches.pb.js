@@ -134,10 +134,11 @@ onRecordUpdateRequest((e) => {
     record.set('editedAt', new Date().toISOString())
 
     // --- dateKey: recalcula se o timestamp mudou ---
+    // ATENÇÃO: types.DateTime no JSVM não possui getTime() — usar unix() (segundos).
     var timestampOriginal = original.getDateTime('timestamp')
     var timestampAtual = record.getDateTime('timestamp')
-    var timestampOriginalMs = timestampOriginal ? timestampOriginal.getTime() : 0
-    var timestampAtualMs = timestampAtual ? timestampAtual.getTime() : 0
+    var timestampOriginalMs = timestampOriginal ? timestampOriginal.unix() * 1000 : 0
+    var timestampAtualMs = timestampAtual ? timestampAtual.unix() * 1000 : 0
 
     if (timestampAtualMs !== timestampOriginalMs) {
       var local = new Date(timestampAtualMs + OFFSET_MS)

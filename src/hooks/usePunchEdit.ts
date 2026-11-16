@@ -18,9 +18,20 @@ export interface UpdatePunchParams {
   editReason: string
 }
 
+/**
+ * Resultado imediato da chamada (o state do React só atualiza no próximo
+ * render, então o handler precisa do resultado direto para exibir o erro
+ * exato do backend no toast).
+ */
+export interface PunchEditResult {
+  ok: boolean
+  punch: Punch | null
+  error: string
+}
+
 export interface UsePunchEditReturn {
   state: PunchEditState
-  updatePunch: (params: UpdatePunchParams) => Promise<Punch | null>
+  updatePunch: (params: UpdatePunchParams) => Promise<PunchEditResult>
   reset: () => void
 }
 
@@ -39,7 +50,7 @@ export function usePunchEdit(): UsePunchEditReturn {
     })
   }, [])
 
-  const updatePunch = useCallback(async (params: UpdatePunchParams): Promise<Punch | null> => {
+  const updatePunch = useCallback(async (params: UpdatePunchParams): Promise<PunchEditResult> => {
     setState({
       status: 'loading',
       data: null,
@@ -60,7 +71,7 @@ export function usePunchEdit(): UsePunchEditReturn {
         error: null,
       })
 
-      return updated
+      return { ok: true, punch: updated, error: '' }
     } catch (err: unknown) {
       const message =
         err instanceof PunchesError
@@ -75,7 +86,7 @@ export function usePunchEdit(): UsePunchEditReturn {
         error: message,
       })
 
-      return null
+      return { ok: false, punch: null, error: message }
     }
   }, [])
 
